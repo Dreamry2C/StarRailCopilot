@@ -2197,7 +2197,19 @@
       "name": "DivergentUniverse.Mode.name",
       "help": "DivergentUniverse.Mode.help",
       "first_station": "first_station",
-      "full": "full"
+      "full": "full",
+      "star": "star"
+    },
+    "StarStrategy": {
+      "name": "DivergentUniverse.StarStrategy.name",
+      "help": "DivergentUniverse.StarStrategy.help",
+      "phainon": "phainon",
+      "aglaea": "aglaea",
+      "followup": "followup",
+      "aglaea_sustain": "aglaea_sustain",
+      "dot": "dot",
+      "followup_fuxuan": "followup_fuxuan",
+      "dot_blackswan": "dot_blackswan"
     },
     "Runs": {
       "name": "DivergentUniverse.Runs.name",

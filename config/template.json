@@ -381,6 +381,7 @@
       "PollutionMode": "current",
       "Pollution": 0,
       "Mode": "first_station",
+      "StarStrategy": "phainon",
       "Runs": 1,
       "RepeatDaily": false,
       "TeamPreset": 1,

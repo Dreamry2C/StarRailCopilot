@@ -2197,7 +2197,19 @@
       "name": "Mode",
       "help": "",
       "first_station": "First-station farming",
-      "full": "Full exploration"
+      "full": "Full exploration",
+      "star": "star"
+    },
+    "StarStrategy": {
+      "name": "DivergentUniverse.StarStrategy.name",
+      "help": "DivergentUniverse.StarStrategy.help",
+      "phainon": "phainon",
+      "aglaea": "aglaea",
+      "followup": "followup",
+      "aglaea_sustain": "aglaea_sustain",
+      "dot": "dot",
+      "followup_fuxuan": "followup_fuxuan",
+      "dot_blackswan": "dot_blackswan"
     },
     "Runs": {
       "name": "Completed runs",

@@ -13,6 +13,16 @@ from tasks.rogue.blessing.ui import RogueUI
 
 
 class Login(LoginAndroidCloud, RogueUI, AgreementHandler, UIDHandler):
+    _abyss_login_recovery = None
+
+    def recover_login_screen(self):
+        """Handle an interrupted activity before accepting a login destination."""
+        from tasks.abyss.recovery import AbyssRecovery
+
+        if self._abyss_login_recovery is None:
+            self._abyss_login_recovery = AbyssRecovery(self)
+        return self._abyss_login_recovery.run_if_stranded()
+
     def _handle_app_login(self):
         """
         Pages:
@@ -55,6 +65,9 @@ class Login(LoginAndroidCloud, RogueUI, AgreementHandler, UIDHandler):
                 orientation_timer.reset()
 
             self.device.screenshot()
+
+            if startup_timer.reached() and self.config.is_task_enabled('Abyss') and self.recover_login_screen():
+                return True
 
             # End
             # Game client requires at least 5s to start

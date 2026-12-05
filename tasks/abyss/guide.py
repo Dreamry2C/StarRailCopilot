@@ -16,6 +16,7 @@ MODE_LABELS = {
     'MemoryOfChaos': 'Memory of Chaos',
     'PureFiction': 'Pure Fiction',
     'ApocalypticShadow': 'Apocalyptic Shadow',
+    'AnomalyArbitration': 'Anomaly Arbitration',
 }
 LIST_AREA = (110, 165, 425, 675)
 PANEL_TITLE = (450, 165, 1200, 275)
@@ -118,7 +119,7 @@ class GuideRow:
 def guide_rows(boxes):
     """Require a standalone title with progress below it; ignore duplicate Recently Updated subtitles."""
     ordered = sorted(boxes, key=lambda box: (box.top, box.left))
-    titles = (*MODE_TITLES.values(), LATEST)
+    titles = (*MODE_TITLES.values(), LATEST, NAV_NAMES.Anomaly_Arbitration.cn)
     markers = [box for box in ordered if compact_text(box.source) in titles]
     rows = {}
     for i, title in enumerate(markers):

@@ -8,6 +8,8 @@ from module.exception import (
 )
 from module.logger import logger
 from tasks.abyss import limits
+from tasks.abyss.arbitration import ArbitrationActions, ArbitrationCombat
+from tasks.abyss.arbitration_screen import MODE as ARBITRATION
 from tasks.abyss.guide import MODE_LABELS as LABELS, full, unchanged_exhausted, valid
 from tasks.abyss.limits import (
     AbyssBattleTimeout, AbyssBudgetReached, AbyssInsufficientBudget, BattleDeadline, Clock, Deadline,
@@ -293,10 +295,15 @@ class WeeklyApocalypticShadow(AbyssWeeklyMode, ApocalypticShadow):
     pass
 
 
+class WeeklyArbitration(AbyssWeeklyMode, ArbitrationCombat):
+    pass
+
+
 WEEKLY_MODES = {scene.abyss_mode: scene for scene in (
     WeeklyMemoryOfChaos,
     WeeklyPureFiction,
     WeeklyApocalypticShadow,
+    WeeklyArbitration,
 )}
 
 
@@ -464,7 +471,10 @@ class Abyss(UI):
         unsafe = False
         exit_pending = None
         halt = None
-        for mode in MODES:
+        order = MODES
+        if getattr(config, f'Abyss_{ARBITRATION}', False):
+            order = (*order, ARBITRATION)
+        for mode in order:
             if not getattr(config, f'Abyss_{mode}'):
                 results[mode] = dict(status='disabled', before=None, after=None, blocked=None, manual=False)
                 continue
@@ -481,7 +491,10 @@ class Abyss(UI):
             row = dict(status='error', before=None, after=None, blocked=None, manual=True, unsupported=[])
             action = None
             try:
-                action = AbyssModeActions(self, mode, deadline, clock)
+                if mode == ARBITRATION:
+                    action = ArbitrationActions(weekly_scene(self, mode, deadline, clock), deadline, clock)
+                else:
+                    action = AbyssModeActions(self, mode, deadline, clock)
                 try:
                     row['before'] = action.scan()
                 except (NavigationError, AbyssBudgetReached, GamePageUnknownError,
@@ -495,10 +508,16 @@ class Abyss(UI):
                 exit_pending = None
                 if not valid(row['before']):
                     raise RuntimeError('Guide star count unreadable; do not guess progress')
+                if mode == ARBITRATION and row['before'].get('locked'):
+                    row.update(status='locked', after=row['before'], manual=False)
+                    self._save_progress(mode, row['after'], row['status'])
+                    action.leave_guide()
+                    results[mode] = row
+                    continue
                 challenged = False
                 if full(row['before']):
                     row.update(status='full', after=row['before'], manual=False)
-                elif unchanged_exhausted(config.Abyss_Exhausted.get(mode), row['before']):
+                elif mode != ARBITRATION and unchanged_exhausted(config.Abyss_Exhausted.get(mode), row['before']):
                     row.update(status='unchanged', after=row['before'], manual=True)
                 else:
                     challenged = True
@@ -515,8 +534,15 @@ class Abyss(UI):
                     exit_pending = 'Previous reward panel exit was not confirmed'
                     if challenged and row['status'] != 'insufficient':
                         row['status'] = 'incomplete'
-                elif challenged:
-                    row['after'] = action.scan(cleanup=True)
+                elif challenged or mode == ARBITRATION:
+                    try:
+                        row['after'] = action.scan(cleanup=True)
+                    except (NavigationError, AbyssBudgetReached) as error:
+                        if mode != ARBITRATION:
+                            raise
+                        row.update(after=row['before'], error=str(error))
+                        if row['status'] != 'insufficient':
+                            row['status'] = 'incomplete'
                     if row['status'] == 'insufficient':
                         pass  # Keep the budget warning even if the post-battle scan succeeds.
                     elif not valid(row['after']):
@@ -525,7 +551,7 @@ class Abyss(UI):
                         row['status'] = 'full'
                         row['blocked'] = None
                     row['manual'] = not full(row['after'])
-                if claim is not REWARD_EXIT_UNCONFIRMED and challenged:
+                if claim is not REWARD_EXIT_UNCONFIRMED and (challenged or mode == ARBITRATION):
                     action.leave_guide()
                 self._save_progress(mode, row['after'], row['status'])
             except (TaskEnd, RequestHumanTakeover):
@@ -622,6 +648,9 @@ class Abyss(UI):
 
     def _save_progress(self, mode, progress, status):
         if not valid(progress):
+            return
+        if mode == ARBITRATION:
+            self.config.stored.AnomalyArbitration.value = f'{progress["knight"]}/9, {progress["king"]}/3'
             return
         total = progress['total'] or 0
         exhausted = self.config.Abyss_Exhausted.copy()

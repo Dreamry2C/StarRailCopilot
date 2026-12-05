@@ -6,18 +6,20 @@ from module.base.button import ClickButton
 from module.base.utils import rgb2luma
 from module.exception import GameStuckError
 from module.logger import logger
+from tasks.abyss import arbitration_screen as arbitration
 from tasks.abyss.assets.assets_abyss_battle import WAVE_FLAG
 from tasks.abyss.assets.assets_abyss_map import BLANK_CLOSE, MAP_CHECK
 from tasks.abyss.limits import Clock, Deadline
 from tasks.abyss.nav import arena_exit_button
-from tasks.abyss.reader import NavigationError, ScreenReader, normalize
+from tasks.abyss.reader import NavigationError, ScreenReader, normalize, point
 from tasks.abyss.settlement import (
     NODE_SETTLEMENT_ACTIONS, NODE_SETTLEMENT_TITLE, NodeSettlementInput, node_pills, read_node_settlement,
+    ARBITRATION_ACTIONS, ARBITRATION_TITLE, action_pills, arbitration_pills, read_arbitration_settlement,
 )
 from tasks.apocalyptic_shadow.assets.assets_apocalyptic_shadow_battle import (
     AS_GOTO_NODE2, AS_SETTLE_BACK, AS_SETTLE_EXIT,
 )
-from tasks.base.assets.assets_base_page import CLOSE, GUIDE_CLOSE
+from tasks.base.assets.assets_base_page import CLOSE, GUIDE_CLOSE, MAP_EXIT
 from tasks.base.page import page_apocalyptic_shadow, page_forgotten_hall, page_guide, page_main, page_pure_fiction
 from tasks.combat.assets.assets_combat_state import COMBAT_PAUSE
 from tasks.memory_of_chaos.assets.assets_memory_of_chaos_battle import MOC_SETTLE_BACK
@@ -46,6 +48,7 @@ TAP_PHASES = ('popup', 'map', 'map confirmation', 'node settlement', 'settlement
 RESUME_AREAS = (POPUP_HINT, POPUP_MARKERS, POPUP_TITLE)
 AS_INTRO_AREAS = (AS_INTRO_NODE, AS_INTRO_MECHANIC, AS_INTRO_HINT)
 PF_MAP_AREAS = (ARENA_LABEL, ARENA_SCORE, ARENA_STATUS)
+ABORT_PILLS = (280, 444, 1000, 500)
 
 
 def resume_border(image):
@@ -117,19 +120,28 @@ class AbyssRecovery:
                             for box in self.reader.read(ARENA_SCORE))
                     and self.reader.text('状态效果', ARENA_STATUS, exact=True) is not None)
 
-    def inside(self, *, active=False, exit_requested=False):
+    def inside(self, *, active=False, exit_requested=False, include_home=False):
         """Batch OCR only for screens whose pixels or templates match known layouts."""
         image = self.device.image
         resume = resume_border(image)
         intro = self.ui.match_template_luma(BLANK_CLOSE)
         game_map = self.ui.is_in_map_exit()
+        aa_map = self.ui.match_template_luma(MAP_EXIT)
+        aa_settlement = arbitration_pills(self.reader)
         node_settlement = node_pills(self.reader)
         paused = self.ui.match_template_luma(COMBAT_PAUSE)
+        abort = len(action_pills(self.reader, ABORT_PILLS, 240, 320)) == 2
+        home = include_home and self.ui.match_template_luma(CLOSE)
         areas = [area for enabled, regions in (
             (resume, RESUME_AREAS),
             (intro, AS_INTRO_AREAS),
+            (intro, arbitration.INTRO_AREAS),
             (game_map, PF_MAP_AREAS),
+            (aa_map, arbitration.MAP_AREAS),
+            (aa_settlement, (ARBITRATION_TITLE, ARBITRATION_ACTIONS)),
             (node_settlement, (NODE_SETTLEMENT_TITLE, NODE_SETTLEMENT_ACTIONS)),
+            (paused, (arbitration.BATTLE_HUD,)), (abort, arbitration.ABORT_AREAS),
+            (home, arbitration.HOME_AREAS),
         ) if enabled for area in regions]
         with self.reader.batch(areas):
             if resume and resume_popup(self.reader, self.device.image):
@@ -146,6 +158,11 @@ class AbyssRecovery:
                 if arena_dimming(self.device.image):
                     return 'transition', None
                 return 'map', arena_exit_button(self.ui)
+            if aa_map and arbitration.read_map(self.reader):
+                return 'map', point(30, 60, 'Arbitration arena exit')
+            if aa_settlement and (result := read_arbitration_settlement(self.reader)):
+                _, exit_box = result
+                return 'node settlement', ClickButton(exit_box.button, name=exit_box.source)
             if node_settlement:
                 _, exit_box = read_node_settlement(self.reader, leaving=True)
                 if exit_box is not None:
@@ -157,6 +174,14 @@ class AbyssRecovery:
                 return 'settlement without verified exit', None
             if paused and (active or self.ui.match_template_luma(WAVE_FLAG)):
                 return 'battle', None
+            if abort and (confirm := arbitration.read_abort(self.reader)):
+                return 'map confirmation', confirm
+            if intro and (button := arbitration.read_intro(self.reader)):
+                return 'popup', button
+            if paused and arbitration.read_battle_hud(self.reader):
+                return 'battle', None
+            if home and not game_map and arbitration.read_home(self.reader):
+                return 'mode home', arbitration.BACK
             return None, None
 
     def map_hud(self):
@@ -173,13 +198,15 @@ class AbyssRecovery:
             return 'main', None
         if self.ui.ui_page_appear(page_guide):
             return 'guide', GUIDE_CLOSE if self.ui.appear(GUIDE_CLOSE) else None
+        if self.ui.match_template_luma(CLOSE) and arbitration.read_home(self.reader):
+            return 'mode home', arbitration.BACK
         return None, None
 
     def run_if_stranded(self):
         """Pages: interrupted Abyss stage -> main; unrelated screens are untouched."""
         if server.lang != 'cn':
             return False
-        phase, button = self.inside()
+        phase, button = self.inside(include_home=True)
         if phase is None:
             return False
         logger.warning(f'Abyss recovery: stranded in {phase}; leaving without restarting a node')

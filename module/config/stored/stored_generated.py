@@ -1,4 +1,5 @@
 from module.config.stored.classes import (
+    StoredAnomalyArbitration,
     StoredAssignment,
     StoredBase,
     StoredBattlePassLevel,
@@ -142,5 +143,6 @@ class StoredGenerated:
     MemoryOfChaos = StoredCounter("Abyss.AbyssStorage.MemoryOfChaos")
     PureFiction = StoredCounter("Abyss.AbyssStorage.PureFiction")
     ApocalypticShadow = StoredCounter("Abyss.AbyssStorage.ApocalypticShadow")
+    AnomalyArbitration = StoredAnomalyArbitration("Abyss.AbyssStorage.AnomalyArbitration")
     SimulatedUniverseFarm = StoredSimulatedUniverseElite("Rogue.RogueWorld.SimulatedUniverseFarm")
     SimulatedUniverse = StoredSimulatedUniverse("Rogue.RogueStorage.SimulatedUniverse")

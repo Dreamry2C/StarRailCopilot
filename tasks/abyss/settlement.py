@@ -2,7 +2,7 @@
 import cv2
 
 from module.base.utils import crop, rgb2luma
-from tasks.abyss.reader import normalize, screen
+from tasks.abyss.reader import control, normalize, screen
 
 
 NODE_SETTLEMENT_TITLE = (510, 91, 770, 198)
@@ -14,7 +14,44 @@ FINAL_SETTLEMENT_MODES = {
     '返回虚构叙事': 'PureFiction',
     '返回混沌回忆': 'MemoryOfChaos',
     '返回末日幻影': 'ApocalypticShadow',
+    '返回异相仲裁': 'AnomalyArbitration',
 }
+ARBITRATION_ACTIONS = (228, 597, 1256, 696)
+ARBITRATION_TITLE = (482, 125, 836, 196)
+
+
+def action_pills(reader, area, min_width, max_width):
+    """Find bright button backgrounds before trying to read their text."""
+    if not screen(reader):
+        return []
+    luma = rgb2luma(crop(reader.device.image, area, copy=False))
+    _, _, stats, _ = cv2.connectedComponentsWithStats(cv2.inRange(luma, 160, 255))
+    return [(left, top, width, height) for left, top, width, height, count in stats[1:]
+            if min_width <= width <= max_width and 32 <= height <= 65 and count >= width * height * .6]
+
+
+def arbitration_pills(reader):
+    pills = action_pills(reader, ARBITRATION_ACTIONS, 160, 360)
+    if len(pills) != 2 or abs(pills[0][1] - pills[1][1]) > 12:
+        return []
+    return pills
+
+
+def read_arbitration_settlement(reader):
+    """Return (victory, leave button) after verifying both action pills."""
+    if not (pills := arbitration_pills(reader)):
+        return None
+    area = ARBITRATION_ACTIONS
+    with reader.batch((ARBITRATION_TITLE, area)):
+        title = control(reader, ARBITRATION_TITLE, '挑战成功', '挑战失败')
+        retry, leave = control(reader, area, '重新挑战'), control(reader, area, '返回异相仲裁')
+    if not (title and retry and leave and retry.center[0] < leave.center[0]):
+        return None
+    locations = [(left + area[0], top + area[1], width, height) for left, top, width, height in pills]
+    if not all(any(left <= box.center[0] < left + width and top <= box.center[1] < top + height
+                   for left, top, width, height in locations) for box in (retry, leave)):
+        return None
+    return normalize(title.source) == '挑战成功', leave
 
 
 class NodeSettlementInput:
@@ -65,13 +102,7 @@ class NodeSettlementInput:
 
 
 def node_pills(reader, final_only=False):
-    """Find bright button backgrounds before trying to read their text."""
-    if not screen(reader):
-        return []
-    luma = rgb2luma(crop(reader.device.image, NODE_SETTLEMENT_ACTIONS, copy=False))
-    _, _, stats, _ = cv2.connectedComponentsWithStats(cv2.inRange(luma, 160, 255))
-    pills = [(left, top, width, height) for left, top, width, height, count in stats[1:]
-             if 90 <= width <= 340 and 32 <= height <= 65 and count >= width * height * .6]
+    pills = action_pills(reader, NODE_SETTLEMENT_ACTIONS, 90, 340)
     if len(pills) not in ((2,) if final_only else (2, 3)):
         return []
     centers = [ypos + height / 2 for _, ypos, _, height in pills]

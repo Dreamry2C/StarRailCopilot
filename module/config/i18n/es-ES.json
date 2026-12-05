@@ -1404,6 +1404,10 @@
       "name": "Desafiar: Espejismo apocalíptico",
       "help": ""
     },
+    "AnomalyArbitration": {
+      "name": "Desafiar: Arbitraje atípico",
+      "help": "Solo se desafían las etapas de caballero sin superar y la etapa del rey en dificultad normal, sin cambiar los equipos de las etapas de caballero ya superadas"
+    },
     "MaxMinutes": {
       "name": "Límite de tiempo de ejecución (minutos)",
       "help": "No se inicia ningún desafío nuevo al alcanzar el límite"
@@ -1456,8 +1460,24 @@
     },
     "Team3Preset": {
       "name": "Equipo 3",
-      "help": "Se usa en Origen estelar. Selecciona «No usar» para omitir Origen estelar",
+      "help": "Se usa en Origen estelar y en las etapas de caballero de Arbitraje atípico. Selecciona «No usar» para omitir Origen estelar",
       "0": "No usar",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "KingPreset": {
+      "name": "Equipo del rey",
+      "help": "Se usa en la etapa del rey de Arbitraje atípico y puede compartir personajes con otros equipos",
       "1": "1",
       "2": "2",
       "3": "3",
@@ -1498,6 +1518,10 @@
     "ApocalypticShadow": {
       "name": "Espejismo apocalíptico",
       "help": ""
+    },
+    "AnomalyArbitration": {
+      "name": "Arbitraje atípico",
+      "help": "Estrellas de las etapas de caballero, estrellas de la etapa del rey"
     }
   },
   "DailyStorage": {

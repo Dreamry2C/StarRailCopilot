@@ -177,6 +177,7 @@ class GeneratedConfig:
     Abyss_MemoryOfChaos = True
     Abyss_PureFiction = True
     Abyss_ApocalypticShadow = True
+    Abyss_AnomalyArbitration = False
     Abyss_MaxMinutes = 120
     Abyss_MaxRetry = 2
     Abyss_Exhausted = {}
@@ -185,6 +186,7 @@ class GeneratedConfig:
     AbyssTeam_Team1Preset = 1  # 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
     AbyssTeam_Team2Preset = 2  # 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
     AbyssTeam_Team3Preset = 3  # 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
+    AbyssTeam_KingPreset = 1  # 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
     # Group `AbyssAssist`
     AbyssAssist_Start = 'AbyssAssist'
@@ -193,6 +195,7 @@ class GeneratedConfig:
     AbyssStorage_MemoryOfChaos = {}
     AbyssStorage_PureFiction = {}
     AbyssStorage_ApocalypticShadow = {}
+    AbyssStorage_AnomalyArbitration = {}
 
     # Group `DailyStorage`
     DailyStorage_DailyActivity = {}

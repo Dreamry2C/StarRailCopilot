@@ -302,6 +302,7 @@
       "MemoryOfChaos": true,
       "PureFiction": true,
       "ApocalypticShadow": true,
+      "AnomalyArbitration": false,
       "MaxMinutes": 120,
       "MaxRetry": 2,
       "Exhausted": {}
@@ -309,12 +310,14 @@
     "AbyssTeam": {
       "Team1Preset": 1,
       "Team2Preset": 2,
-      "Team3Preset": 3
+      "Team3Preset": 3,
+      "KingPreset": 1
     },
     "AbyssStorage": {
       "MemoryOfChaos": {},
       "PureFiction": {},
-      "ApocalypticShadow": {}
+      "ApocalypticShadow": {},
+      "AnomalyArbitration": {}
     },
     "AbyssAssist": {
       "Start": "AbyssAssist"

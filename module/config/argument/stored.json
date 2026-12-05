@@ -1247,6 +1247,18 @@
     "order": 0,
     "color": "#777777"
   },
+  "AnomalyArbitration": {
+    "name": "AnomalyArbitration",
+    "path": "Abyss.AbyssStorage.AnomalyArbitration",
+    "i18n": "AbyssStorage.AnomalyArbitration.name",
+    "stored": "StoredAnomalyArbitration",
+    "attrs": {
+      "time": "2020-01-01 00:00:00",
+      "value": ""
+    },
+    "order": 0,
+    "color": "#777777"
+  },
   "SimulatedUniverseFarm": {
     "name": "SimulatedUniverseFarm",
     "path": "Rogue.RogueWorld.SimulatedUniverseFarm",

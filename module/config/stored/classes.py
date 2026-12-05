@@ -232,6 +232,10 @@ class StoredSimulatedUniverseElite(StoredCounter, StoredExpiredAtMonday0400):
     # value --- Times left to farm. Resets to 100 every Monday 04:00, and decreases each time the elite boss is cleared.
 
 
+class StoredAnomalyArbitration(StoredBase):
+    value: str = ''
+
+
 class StoredAssignment(StoredCounter):
     pass
 

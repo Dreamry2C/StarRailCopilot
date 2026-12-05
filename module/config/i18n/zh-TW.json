@@ -1472,6 +1472,16 @@
       "12": "12"
     }
   },
+  "AbyssAssist": {
+    "_info": {
+      "name": "完成目前關卡",
+      "help": ""
+    },
+    "Start": {
+      "name": "自動完成目前關卡",
+      "help": "選好配隊後進入關卡啟動，自動連續挑戰關卡內所有boss"
+    }
+  },
   "AbyssStorage": {
     "_info": {
       "name": "逐光撿金",

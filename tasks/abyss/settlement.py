@@ -10,7 +10,11 @@ NODE_SETTLEMENT_ACTIONS = (180, 590, 1100, 680)
 NODE_SETTLEMENT_SCORE = (545, 149, 760, 241)
 NEXT_NODES = {'前往节点二': 2, '前往节点2': 2, '前往节点三': 3, '前往节点3': 3}
 FINAL_SETTLEMENT_TITLES = ('挑战成功', '挑战失败', '挑战结束')
-FINAL_SETTLEMENT_RETURNS = {'返回虚构叙事', '返回混沌回忆', '返回末日幻影'}
+FINAL_SETTLEMENT_MODES = {
+    '返回虚构叙事': 'PureFiction',
+    '返回混沌回忆': 'MemoryOfChaos',
+    '返回末日幻影': 'ApocalypticShadow',
+}
 
 
 class NodeSettlementInput:
@@ -96,7 +100,7 @@ def read_node_settlement(reader, *, leaving=False, final_only=False):
     if len(controls) != len(pills) or '重新挑战' not in controls:
         return None, None
     if len(pills) == 2:
-        returns = controls.keys() & FINAL_SETTLEMENT_RETURNS
+        returns = controls.keys() & FINAL_SETTLEMENT_MODES.keys()
         if returns:
             button = controls[next(iter(returns))]
             if (controls['重新挑战'].center[0] < button.center[0]

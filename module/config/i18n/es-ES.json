@@ -1472,6 +1472,16 @@
       "12": "12"
     }
   },
+  "AbyssAssist": {
+    "_info": {
+      "name": "Completar la etapa actual",
+      "help": ""
+    },
+    "Start": {
+      "name": "Completar automáticamente la etapa actual",
+      "help": "Elige los equipos, entra en la etapa y pulsa Iniciar para enfrentarte a todos los jefes de la etapa seguidos"
+    }
+  },
   "AbyssStorage": {
     "_info": {
       "name": "En busca de fortuna",

@@ -1472,6 +1472,16 @@
       "12": "12"
     }
   },
+  "AbyssAssist": {
+    "_info": {
+      "name": "Finish Current Stage",
+      "help": ""
+    },
+    "Start": {
+      "name": "Auto Finish Current Stage",
+      "help": "Choose your teams, enter the stage and click Start to challenge every boss in the stage in a row"
+    }
+  },
   "AbyssStorage": {
     "_info": {
       "name": "Treasures Lightward",

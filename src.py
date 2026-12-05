@@ -44,6 +44,10 @@ class StarRailCopilot(AzurLaneAutoScript):
         from tasks.abyss.abyss import Abyss
         Abyss(config=self.config, device=self.device).run()
 
+    def abyss_assist(self):
+        from tasks.abyss.assist import AbyssAssist
+        AbyssAssist(config=self.config, device=self.device, task='Abyss').run()
+
     def daily_quest(self):
         from tasks.daily.daily_quest import DailyQuestUI
         DailyQuestUI(config=self.config, device=self.device).run()

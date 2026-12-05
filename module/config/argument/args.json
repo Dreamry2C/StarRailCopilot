@@ -2492,6 +2492,12 @@
         "display": "display",
         "stored": "StoredCounter"
       }
+    },
+    "AbyssAssist": {
+      "Start": {
+        "type": "run",
+        "value": "AbyssAssist"
+      }
     }
   },
   "Rogue": {

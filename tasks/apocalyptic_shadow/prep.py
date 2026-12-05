@@ -1,9 +1,12 @@
+from typing import Optional
+
 from module.base.button import ClickButton
 from module.logger import logger
 from module.ocr.ocr import Ocr
 from tasks.abyss.assets.assets_abyss_battle import WAVE_FLAG
 from tasks.abyss.assets.assets_abyss_map import BLANK_CLOSE, MAP_CHECK
 from tasks.abyss.assets.assets_abyss_prep import PREP_CHECK
+from tasks.abyss.reader import NavigationError
 from tasks.abyss.screens import AS_CHALLENGE
 from tasks.abyss.stage import AbyssStageNode
 from tasks.apocalyptic_shadow.assets.assets_apocalyptic_shadow_prep import (
@@ -74,7 +77,7 @@ class ApocalypticShadowPrep(ApocalypticShadowUI):
         self.abyss_screens.click_and_wait(target.start, templates=templates)
         return target.index
 
-    def as_stage_enter(self, node: AbyssStageNode, skip_first_screenshot=True) -> bool:
+    def as_stage_enter(self, node: Optional[AbyssStageNode], skip_first_screenshot=True) -> bool:
         timing = EntryTiming(self.abyss_screens)
         try:
             with self.abyss_screens.navigation(120):
@@ -86,19 +89,19 @@ class ApocalypticShadowPrep(ApocalypticShadowUI):
         """The intro confirms entry; let the dungeon loop close it instead of waiting for the map."""
         return self.match_template_luma(BLANK_CLOSE) or read_arena_intro(self.abyss_screens.reader)
 
-    def _as_stage_enter(self, node: AbyssStageNode, skip_first_screenshot, timing) -> bool:
+    def _as_stage_enter(self, node: Optional[AbyssStageNode], skip_first_screenshot, timing) -> bool:
         """Select a stage for team prep, or resume via a node card or Rechallenge details.
 
         Go from page_apocalyptic_shadow to PREP_CHECK or, on direct resume, to MAP_CHECK,
         WAVE_FLAG, or the node intro and set _as_resume_direct. Return False if prep cannot open.
         """
 
-        if not node.enterable:
+        if node is not None and not node.enterable:
             logger.info(f'Stage {node.index} is locked; do not click')
             return False
         logger.hr(f'Apocalyptic shadow stage enter: {node}', level=2)
         self._as_resume_direct = False
-        self._as_enter_stage = node.index
+        self._as_enter_stage = node.index if node is not None else self.as_selected_stage()
         self._as_card_node = None
         self._as_node_count = None
         resume = getattr(node, 'in_progress', False)
@@ -228,6 +231,8 @@ class ApocalypticShadowPrep(ApocalypticShadowUI):
                             detail_clicks += 1
                         continue
                 if card_node is None and self.abyss_home_check() and screens.clock.monotonic() >= next_home_action:
+                    if node is None:
+                        return False
                     selected = self.as_selected_stage()
                     if selected == node.index:
                         selected_once = True
@@ -278,6 +283,11 @@ class ApocalypticShadowPrep(ApocalypticShadowUI):
             if '星启' in row.ocr_text:
                 return True
         return False
+
+    def abyss_resume_prep(self, team1, team2):
+        if self.as_prep_is_star_origin():
+            raise NavigationError('This Apocalyptic Shadow stage requires three teams; not changing teams or starting')
+        return super().abyss_resume_prep(team1, team2)
 
     def abyss_prep_stage(self, node, team1_preset=1, team2_preset=2) -> bool:
         """

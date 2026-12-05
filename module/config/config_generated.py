@@ -186,6 +186,9 @@ class GeneratedConfig:
     AbyssTeam_Team2Preset = 2  # 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
     AbyssTeam_Team3Preset = 3  # 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
+    # Group `AbyssAssist`
+    AbyssAssist_Start = 'AbyssAssist'
+
     # Group `AbyssStorage`
     AbyssStorage_MemoryOfChaos = {}
     AbyssStorage_PureFiction = {}

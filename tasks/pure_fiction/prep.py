@@ -370,6 +370,12 @@ class PureFictionPrep(PureFictionUI):
     def pf_prep_origin(self, team1, team2):
         self.pf_prepare_origin_teams(team1, team2, self.config.AbyssTeam_Team3Preset, enter=True)
 
+    def abyss_resume_prep(self, team1, team2):
+        if self.pf_wait_prep_layout() == 3:
+            self.pf_prep_origin(team1, team2)
+        else:
+            super().abyss_resume_prep(team1, team2)
+
     def pf_stage_enter(self, node: AbyssStageNode, skip_first_screenshot=True):
         """Open and identify the stage prep layout."""
         logger.hr(f'Pure fiction stage enter: {node}', level=2)

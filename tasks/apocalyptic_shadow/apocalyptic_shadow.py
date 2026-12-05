@@ -17,6 +17,9 @@ class ApocalypticShadow(ApocalypticShadowPrep):
         phase = super().abyss_entry_phase()
         return phase or ('detail' if self.abyss_screens.as_overlay() else None)
 
+    def abyss_advance_detail(self):
+        return self.as_stage_enter(None)
+
     def abyss_mid_settle_handler(self) -> bool:
         """
         Continue to the next node from a verified mid-run settlement.

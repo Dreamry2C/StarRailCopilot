@@ -154,6 +154,31 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
             return 'prep'
         return None
 
+    def abyss_advance_detail(self):
+        return False
+
+    def abyss_resume_prep(self, team1, team2):
+        if all(self.abyss_team_filled(node) for node in (1, 2)):
+            self.abyss_enter_dungeon()
+        else:
+            self.abyss_prep_teams_and_enter(team1_preset=team1, team2_preset=team2)
+
+    def abyss_resume_entry(self, team1, team2):
+        """Finish an existing stage before scanning or choosing another."""
+        self.handle_abyss_popup()
+        phase = self.abyss_entry_phase()
+        if phase is None:
+            return False
+        logger.info(f'Abyss entry phase: {phase}, resuming current stage')
+        if phase == 'detail':
+            if not self.abyss_advance_detail():
+                return False
+            phase = self.abyss_entry_phase()
+        if phase == 'prep':
+            self.abyss_resume_prep(team1, team2)
+        self.abyss_dungeon_loop()
+        return True
+
     def abyss_run_challenges(self, *, team1_preset, team2_preset, max_retry, should_stop) -> tuple:
         """
         The main challenge loop shared by all modes: scan, select a target

@@ -50,6 +50,10 @@ class MemoryOfChaosPrep(MemoryOfChaosUI):
         if count > len(self.TEAM_SLOT):
             raise NavigationError(f'Memory of Chaos prep needs {count} teams; three-node controls are not verified')
 
+    def abyss_resume_prep(self, team1, team2):
+        self._moc_check_supported_prep()
+        super().abyss_resume_prep(team1, team2)
+
     def moc_stage_enter(self, node: AbyssStageNode) -> bool:
         """
         Click a stage crystal and wait for the prep screen.

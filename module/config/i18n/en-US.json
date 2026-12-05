@@ -58,6 +58,10 @@
       "name": "Echo of War",
       "help": ""
     },
+    "Abyss": {
+      "name": "Treasures Lightward",
+      "help": ""
+    },
     "Rogue": {
       "name": "Simulated Universe",
       "help": ""
@@ -1381,6 +1385,109 @@
       "7": "7",
       "8": "8",
       "9": "9"
+    }
+  },
+  "Abyss": {
+    "_info": {
+      "name": "Treasures Lightward Settings",
+      "help": "Attempt the challenges once a week, skip modes that already have full stars, and claim star rewards afterwards"
+    },
+    "MemoryOfChaos": {
+      "name": "Challenge Memory of Chaos",
+      "help": ""
+    },
+    "PureFiction": {
+      "name": "Challenge Pure Fiction",
+      "help": ""
+    },
+    "ApocalypticShadow": {
+      "name": "Challenge Apocalyptic Shadow",
+      "help": ""
+    },
+    "MaxMinutes": {
+      "name": "Run Time Limit (Minutes)",
+      "help": "No new challenge starts after the limit is reached"
+    },
+    "MaxRetry": {
+      "name": "Max Attempts per Stage",
+      "help": "Retry while the stage is not at full stars. After the limit the mode stops, and is skipped next week if its stars are unchanged"
+    },
+    "Exhausted": {
+      "name": "Abyss.Exhausted.name",
+      "help": "Abyss.Exhausted.help"
+    }
+  },
+  "AbyssTeam": {
+    "_info": {
+      "name": "Team Settings",
+      "help": "Use in-game team presets. Teams must not share characters"
+    },
+    "Team1Preset": {
+      "name": "Team 1",
+      "help": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "Team2Preset": {
+      "name": "Team 2",
+      "help": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "Team3Preset": {
+      "name": "Team 3",
+      "help": "Used by Star Origin, select \"Not used\" to skip Star Origin",
+      "0": "Not used",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    }
+  },
+  "AbyssStorage": {
+    "_info": {
+      "name": "Treasures Lightward",
+      "help": ""
+    },
+    "MemoryOfChaos": {
+      "name": "Memory of Chaos",
+      "help": ""
+    },
+    "PureFiction": {
+      "name": "Pure Fiction",
+      "help": ""
+    },
+    "ApocalypticShadow": {
+      "name": "Apocalyptic Shadow",
+      "help": ""
     }
   },
   "DailyStorage": {

@@ -40,6 +40,10 @@ class StarRailCopilot(AzurLaneAutoScript):
         from tasks.dungeon.weekly import WeeklyDungeon
         WeeklyDungeon(config=self.config, device=self.device).run()
 
+    def abyss(self):
+        from tasks.abyss.abyss import Abyss
+        Abyss(config=self.config, device=self.device).run()
+
     def daily_quest(self):
         from tasks.daily.daily_quest import DailyQuestUI
         DailyQuestUI(config=self.config, device=self.device).run()

@@ -139,5 +139,8 @@ class StoredGenerated:
     CloudRemainSeasonPass = StoredInt("DataUpdate.CloudStorage.CloudRemainSeasonPass")
     CloudRemainPaid = StoredInt("DataUpdate.CloudStorage.CloudRemainPaid")
     CloudRemainFree = StoredInt("DataUpdate.CloudStorage.CloudRemainFree")
+    MemoryOfChaos = StoredCounter("Abyss.AbyssStorage.MemoryOfChaos")
+    PureFiction = StoredCounter("Abyss.AbyssStorage.PureFiction")
+    ApocalypticShadow = StoredCounter("Abyss.AbyssStorage.ApocalypticShadow")
     SimulatedUniverseFarm = StoredSimulatedUniverseElite("Rogue.RogueWorld.SimulatedUniverseFarm")
     SimulatedUniverse = StoredSimulatedUniverse("Rogue.RogueStorage.SimulatedUniverse")

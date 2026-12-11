@@ -1208,6 +1208,57 @@
     "order": 0,
     "color": "#777777"
   },
+  "MemoryOfChaos": {
+    "name": "MemoryOfChaos",
+    "path": "Abyss.AbyssStorage.MemoryOfChaos",
+    "i18n": "AbyssStorage.MemoryOfChaos.name",
+    "stored": "StoredCounter",
+    "attrs": {
+      "time": "2020-01-01 00:00:00",
+      "total": 0,
+      "value": 0
+    },
+    "order": 0,
+    "color": "#777777"
+  },
+  "PureFiction": {
+    "name": "PureFiction",
+    "path": "Abyss.AbyssStorage.PureFiction",
+    "i18n": "AbyssStorage.PureFiction.name",
+    "stored": "StoredCounter",
+    "attrs": {
+      "time": "2020-01-01 00:00:00",
+      "total": 0,
+      "value": 0
+    },
+    "order": 0,
+    "color": "#777777"
+  },
+  "ApocalypticShadow": {
+    "name": "ApocalypticShadow",
+    "path": "Abyss.AbyssStorage.ApocalypticShadow",
+    "i18n": "AbyssStorage.ApocalypticShadow.name",
+    "stored": "StoredCounter",
+    "attrs": {
+      "time": "2020-01-01 00:00:00",
+      "total": 0,
+      "value": 0
+    },
+    "order": 0,
+    "color": "#777777"
+  },
+  "AnomalyArbitration": {
+    "name": "AnomalyArbitration",
+    "path": "Abyss.AbyssStorage.AnomalyArbitration",
+    "i18n": "AbyssStorage.AnomalyArbitration.name",
+    "stored": "StoredAnomalyArbitration",
+    "attrs": {
+      "time": "2020-01-01 00:00:00",
+      "value": ""
+    },
+    "order": 0,
+    "color": "#777777"
+  },
   "SimulatedUniverse": {
     "name": "SimulatedUniverse",
     "path": "RogueWeekly.RogueStorage.SimulatedUniverse",

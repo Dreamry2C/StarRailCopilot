@@ -56,6 +56,14 @@ class StarRailCopilot(AzurLaneAutoScript):
         from tasks.dungeon.weekly import WeeklyDungeon
         WeeklyDungeon(config=self.config, device=self.device).run()
 
+    def abyss(self):
+        from tasks.abyss.abyss import Abyss
+        Abyss(config=self.config, device=self.device).run()
+
+    def abyss_assist(self):
+        from tasks.abyss.assist import AbyssAssist
+        AbyssAssist(config=self.config, device=self.device, task='Abyss').run()
+
     def daily_quest(self):
         from tasks.daily.daily_quest import DailyQuestUI
         DailyQuestUI(config=self.config, device=self.device).run()
@@ -87,18 +95,6 @@ class StarRailCopilot(AzurLaneAutoScript):
     def ornament(self):
         from tasks.ornament.ornament import Ornament
         Ornament(config=self.config, device=self.device).run()
-
-    def pure_fiction(self):
-        from tasks.pure_fiction.pure_fiction import PureFiction
-        PureFiction(config=self.config, device=self.device, task="PureFiction").run()
-
-    def memory_of_chaos(self):
-        from tasks.memory_of_chaos.memory_of_chaos import MemoryOfChaos
-        MemoryOfChaos(config=self.config, device=self.device, task="MemoryOfChaos").run()
-
-    def apocalyptic_shadow(self):
-        from tasks.apocalyptic_shadow.apocalyptic_shadow import ApocalypticShadow
-        ApocalypticShadow(config=self.config, device=self.device, task="ApocalypticShadow").run()
 
     # Currency Wars extension.
     def currency_wars(self):

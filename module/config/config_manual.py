@@ -15,6 +15,7 @@ class ManualConfig:
     > Weekly > Ornament > Dungeon > Assignment
     > BattlePass > DailyQuest
     > Freebies > DataUpdate
+    > Abyss
     > RogueWeekly > CurrencyWars > DivergentUniverse > Rogue
     """
     SCHEDULER_ROGUELIKE_TASKS = ('Rogue', 'CurrencyWars', 'DivergentUniverse')

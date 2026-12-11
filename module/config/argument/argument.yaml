@@ -238,60 +238,6 @@ PlannerTarget:
     option: [ 6, 5, 4, 3, 2, 1 ]
 
 
-PureFiction:
-  ChallengeMode:
-    value: highest
-    option: [ highest, push, assign ]
-  AssignedStage:
-    value: 1
-  MaxRetry:
-    value: 2
-  SwapOnRetry: true
-  Team1Preset:
-    value: 1
-    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-  Team2Preset:
-    value: 2
-    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-  Node1Buff:
-    value: '1'
-    option: [ '1', '2', '3', random ]
-  Node2Buff:
-    value: '1'
-    option: [ '1', '2', '3', random ]
-
-MemoryOfChaos:
-  ChallengeMode:
-    value: highest
-    option: [ highest, push, assign ]
-  AssignedStage:
-    value: 1
-  MaxRetry:
-    value: 2
-  SwapOnRetry: true
-  Team1Preset:
-    value: 1
-    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-  Team2Preset:
-    value: 2
-    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-
-ApocalypticShadow:
-  ChallengeMode:
-    value: highest
-    option: [ highest, push, assign ]
-  AssignedStage:
-    value: 1
-  MaxRetry:
-    value: 2
-  SwapOnRetry: true
-  Team1Preset:
-    value: 1
-    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-  Team2Preset:
-    value: 2
-    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-
 Weekly:
   Name:
     # Dungeon names will be injected in config updater
@@ -300,6 +246,51 @@ Weekly:
   Team:
     value: 1
     option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9 ]
+
+Abyss:
+  MemoryOfChaos: true
+  PureFiction: true
+  ApocalypticShadow: true
+  AnomalyArbitration: false
+  MaxMinutes: 120
+  MaxRetry: 2
+  Exhausted:
+    display: hide
+    type: dict
+    value: {}
+
+AbyssTeam:
+  Team1Preset:
+    value: 1
+    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
+  Team2Preset:
+    value: 2
+    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
+  Team3Preset:
+    value: 3
+    option: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
+  KingPreset:
+    value: 1
+    option: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
+
+AbyssAssist:
+  Start:
+    type: run
+    value: AbyssAssist
+
+AbyssStorage:
+  MemoryOfChaos:
+    stored: StoredCounter
+    display: display
+  PureFiction:
+    stored: StoredCounter
+    display: display
+  ApocalypticShadow:
+    stored: StoredCounter
+    display: display
+  AnomalyArbitration:
+    stored: StoredAnomalyArbitration
+    display: display
 
 DailyStorage:
   DailyActivity:

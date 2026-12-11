@@ -25,6 +25,7 @@
     "page": "setting",
     "tasks": [
       "Weekly",
+      "Abyss",
       "RogueWeekly"
     ]
   },
@@ -42,10 +43,7 @@
     "page": "tool",
     "tasks": [
       "Daemon",
-      "PlannerScan",
-      "PureFiction",
-      "MemoryOfChaos",
-      "ApocalypticShadow"
+      "PlannerScan"
     ]
   }
 }

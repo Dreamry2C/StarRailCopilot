@@ -62,6 +62,10 @@
       "name": "Ecos de la guerra",
       "help": ""
     },
+    "Abyss": {
+      "name": "En busca de fortuna",
+      "help": ""
+    },
     "RogueWeekly": {
       "name": "Puntos semanales del Universo Simulado",
       "help": "Los tres modos comparten puntos semanales (18000 actualmente). Se comprueban tras cada partida y se vuelve al programador. Al completar el límite, espera al reinicio del próximo lunes. Configura cada modo en Roguelike. Universo Diferenciado usa partidas completas para puntos semanales."
@@ -85,18 +89,6 @@
     "PlannerScan": {
       "name": "Planificador de personajes",
       "help": ""
-    },
-    "PureFiction": {
-      "name": "Pura ficción",
-      "help": "Desafía Pura ficción automáticamente"
-    },
-    "MemoryOfChaos": {
-      "name": "Salón olvidado",
-      "help": "Desafía Memoria del caos automáticamente"
-    },
-    "ApocalypticShadow": {
-      "name": "Sombra apocalíptica",
-      "help": "Desafía Sombra apocalíptica automáticamente"
     }
   },
   "Scheduler": {
@@ -1379,193 +1371,6 @@
       "1": "1"
     }
   },
-  "PureFiction": {
-    "_info": {
-      "name": "Ajustes de Pura ficción",
-      "help": "Desafío automático con equipos predefinidos del juego"
-    },
-    "ChallengeMode": {
-      "name": "Estrategia de desafío",
-      "help": "Predeterminada: solo el nivel más alto desbloqueado; Empuje: insiste en el primer nivel sin 3 estrellas; Asignado: solo el nivel indicado abajo",
-      "highest": "Predeterminada (nivel más alto)",
-      "push": "Empuje (primer nivel sin 3 estrellas)",
-      "assign": "Solo el nivel asignado"
-    },
-    "AssignedStage": {
-      "name": "Nivel asignado",
-      "help": "Índice del nivel, usado por la estrategia «Asignado»"
-    },
-    "MaxRetry": {
-      "name": "Rondas máximas por nivel",
-      "help": "Rondas máximas en el mismo nivel por ejecución, se detiene al agotarlas"
-    },
-    "SwapOnRetry": {
-      "name": "Intercambiar los equipos de los nodos entre rondas",
-      "help": "Si está marcado, los reintentos intercambian qué equipo predefinido lucha en cada nodo"
-    },
-    "Team1Preset": {
-      "name": "Equipo predefinido del nodo 1",
-      "help": "Índice en la lista de equipos predefinidos del juego, de arriba abajo",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Team2Preset": {
-      "name": "Equipo predefinido del nodo 2",
-      "help": "Los nodos no pueden compartir personajes; asegúrate de que los dos equipos predefinidos no se solapen",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Node1Buff": {
-      "name": "Aumento del nodo 1",
-      "help": "Qué aumento de Pura ficción elegir en este nodo, o aleatorio",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "random": "Aleatorio"
-    },
-    "Node2Buff": {
-      "name": "Aumento del nodo 2",
-      "help": "Qué aumento de Pura ficción elegir en este nodo, o aleatorio",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "random": "Aleatorio"
-    }
-  },
-  "MemoryOfChaos": {
-    "_info": {
-      "name": "Ajustes del Salón olvidado",
-      "help": "Desafío automático de Memoria del caos con equipos predefinidos del juego"
-    },
-    "ChallengeMode": {
-      "name": "Estrategia de desafío",
-      "help": "Predeterminada: solo el nivel más alto desbloqueado; Empuje: insiste en el primer nivel sin 3 estrellas; Asignado: solo el nivel indicado abajo",
-      "highest": "Predeterminada (nivel más alto)",
-      "push": "Empuje (primer nivel sin 3 estrellas)",
-      "assign": "Solo el nivel asignado"
-    },
-    "AssignedStage": {
-      "name": "Nivel asignado",
-      "help": "Índice del nivel, usado por la estrategia «Asignado»"
-    },
-    "MaxRetry": {
-      "name": "Rondas máximas por nivel",
-      "help": "Rondas máximas en el mismo nivel por ejecución, se detiene al agotarlas"
-    },
-    "SwapOnRetry": {
-      "name": "Intercambiar los equipos de los nodos entre rondas",
-      "help": "Si está marcado, los reintentos intercambian qué equipo predefinido lucha en cada nodo"
-    },
-    "Team1Preset": {
-      "name": "Equipo predefinido del nodo 1",
-      "help": "Índice en la lista de equipos predefinidos del juego, de arriba abajo",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Team2Preset": {
-      "name": "Equipo predefinido del nodo 2",
-      "help": "Los nodos no pueden compartir personajes; asegúrate de que los dos equipos predefinidos no se solapen",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    }
-  },
-  "ApocalypticShadow": {
-    "_info": {
-      "name": "Ajustes de Sombra apocalíptica",
-      "help": "Desafío automático con equipos predefinidos del juego, el primer axioma se elige automáticamente"
-    },
-    "ChallengeMode": {
-      "name": "Estrategia de desafío",
-      "help": "Predeterminada: solo el nivel más alto desbloqueado; Empuje: insiste en el primer nivel sin 3 estrellas; Asignado: solo el nivel indicado abajo",
-      "highest": "Predeterminada (nivel más alto)",
-      "push": "Empuje (primer nivel sin 3 estrellas)",
-      "assign": "Solo el nivel asignado"
-    },
-    "AssignedStage": {
-      "name": "Nivel asignado",
-      "help": "Índice del nivel, usado por la estrategia «Asignado»"
-    },
-    "MaxRetry": {
-      "name": "Rondas máximas por nivel",
-      "help": "Rondas máximas en el mismo nivel por ejecución, se detiene al agotarlas"
-    },
-    "SwapOnRetry": {
-      "name": "Intercambiar los equipos de los nodos entre rondas",
-      "help": "Si está marcado, los reintentos intercambian qué equipo predefinido lucha en cada nodo"
-    },
-    "Team1Preset": {
-      "name": "Equipo predefinido del nodo 1",
-      "help": "Índice en la lista de equipos predefinidos del juego, de arriba abajo",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Team2Preset": {
-      "name": "Equipo predefinido del nodo 2",
-      "help": "Los nodos no pueden compartir personajes; asegúrate de que los dos equipos predefinidos no se solapen",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    }
-  },
   "Weekly": {
     "_info": {
       "name": "Ajustes de Ecos de la guerra",
@@ -1597,6 +1402,143 @@
       "7": "7",
       "8": "8",
       "9": "9"
+    }
+  },
+  "Abyss": {
+    "_info": {
+      "name": "Ajustes de En busca de fortuna",
+      "help": "Intenta superar los desafíos una vez por semana, omite los modos con todas las estrellas y reclama las recompensas de estrellas al terminar"
+    },
+    "MemoryOfChaos": {
+      "name": "Desafiar: Evocación caótica",
+      "help": ""
+    },
+    "PureFiction": {
+      "name": "Desafiar: Pura ficción",
+      "help": ""
+    },
+    "ApocalypticShadow": {
+      "name": "Desafiar: Espejismo apocalíptico",
+      "help": ""
+    },
+    "AnomalyArbitration": {
+      "name": "Desafiar: Arbitraje atípico",
+      "help": "Solo se desafían las etapas de caballero sin superar y la etapa del rey en dificultad normal, sin cambiar los equipos de las etapas de caballero ya superadas"
+    },
+    "MaxMinutes": {
+      "name": "Límite de tiempo de ejecución (minutos)",
+      "help": "No se inicia ningún desafío nuevo al alcanzar el límite"
+    },
+    "MaxRetry": {
+      "name": "Máximo de intentos por etapa",
+      "help": "Reintenta mientras falten estrellas. Al alcanzar el límite, se detiene el modo y se omite la semana siguiente si el número de estrellas no cambia"
+    },
+    "Exhausted": {
+      "name": "Abyss.Exhausted.name",
+      "help": "Abyss.Exhausted.help"
+    }
+  },
+  "AbyssTeam": {
+    "_info": {
+      "name": "Ajustes de equipo",
+      "help": "Usa los equipos predefinidos del juego. Los equipos no pueden compartir personajes"
+    },
+    "Team1Preset": {
+      "name": "Equipo 1",
+      "help": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "Team2Preset": {
+      "name": "Equipo 2",
+      "help": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "Team3Preset": {
+      "name": "Equipo 3",
+      "help": "Se usa en Origen estelar y en las etapas de caballero de Arbitraje atípico. Selecciona «No usar» para omitir Origen estelar",
+      "0": "No usar",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "KingPreset": {
+      "name": "Equipo del rey",
+      "help": "Se usa en la etapa del rey de Arbitraje atípico y puede compartir personajes con otros equipos",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    }
+  },
+  "AbyssAssist": {
+    "_info": {
+      "name": "Completar la etapa actual",
+      "help": ""
+    },
+    "Start": {
+      "name": "Completar automáticamente la etapa actual",
+      "help": "Elige los equipos, entra en la etapa y pulsa Iniciar para enfrentarte a todos los jefes de la etapa seguidos"
+    }
+  },
+  "AbyssStorage": {
+    "_info": {
+      "name": "En busca de fortuna",
+      "help": ""
+    },
+    "MemoryOfChaos": {
+      "name": "Evocación caótica",
+      "help": ""
+    },
+    "PureFiction": {
+      "name": "Pura ficción",
+      "help": ""
+    },
+    "ApocalypticShadow": {
+      "name": "Espejismo apocalíptico",
+      "help": ""
+    },
+    "AnomalyArbitration": {
+      "name": "Arbitraje atípico",
+      "help": "Estrellas de las etapas de caballero, estrellas de la etapa del rey"
     }
   },
   "DailyStorage": {

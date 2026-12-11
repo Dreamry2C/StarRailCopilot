@@ -1,9 +1,9 @@
 """
-In-dungeon state machine and reward claiming shared by the abyss modes.
+In-dungeon state machine shared by the abyss modes.
 
 All three share the same structure once a stage is entered:
-loading -> (mechanic intro overlay) -> in-dungeon map walking -> battle
--> back to map with team 2 -> battle -> settlement screen.
+loading -> (mechanic intro overlay) -> in-dungeon map walking and battles
+for as many nodes as the stage has -> settlement screen.
 
 Verified facts these helpers rely on:
 - Auto and 2x speed are driven by the upstream combat state machine
@@ -28,36 +28,40 @@ Verified facts these helpers rely on:
 """
 import cv2
 
-from module.base.button import ClickButton
 from module.base.timer import Timer
 from module.base.utils import rgb2luma
 from module.exception import GameStuckError
 from module.logger import logger
-from module.ocr.ocr import Ocr
 from tasks.abyss.assets.assets_abyss_battle import QUICK_CLEAR_CONFIRM, WAVE_FLAG
 from tasks.abyss.assets.assets_abyss_map import BLANK_CLOSE, MAP_CHECK
 from tasks.abyss.assets.assets_abyss_prep import PREP_CHECK
 from tasks.abyss.prep import AbyssPrep
-from tasks.abyss.stage import abyss_has_exhausted, abyss_select_target
+from tasks.abyss.settlement import NODE_SETTLEMENT_SCORE, NodeSettlementInput, read_node_settlement
+from tasks.abyss.stage import ChallengeAttempts, abyss_has_exhausted, abyss_select_target
+from tasks.abyss.walking import ArenaWalker, AbyssWalkStuck
 from tasks.combat.assets.assets_combat_state import COMBAT_AUTO
 from tasks.combat.state import CombatState
 from tasks.map.control.joystick import JoystickContact, MapControlJoystick
+from tasks.base.page import page_main
+from tasks.abyss.nav import arena_exit_button
+from tasks.abyss.reader import handle_blank_close
 
 
 class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
     # ButtonWrapper that detects the settlement screen and is clicked to leave it.
     # Override in subclasses.
     SETTLE_BUTTON = None
-    # ClickButton opening the star-reward panel from the mode's stage screen,
-    # None when the mode has no claimable panel (apocalyptic shadow grants
-    # clear rewards directly on the settlement screen)
-    REWARD_ENTRY = None
-    # Extra reward tabs to claim besides the default one
-    REWARD_TABS = []
-    # Close button of the reward panel, same position in PF and MoC panels
-    REWARD_PANEL_CLOSE = None
+    HAS_NODE_SETTLEMENT = False
+    WALK_BLOCK_DISTANCE = 25
 
     _abyss_prev_frame = None
+    _abyss_battle_guard = None
+
+    def abyss_before_scan(self):
+        pass
+
+    def abyss_try_origin(self, target, nodes, max_retry, team1, team2):
+        return None
 
     def abyss_scan_stages(self) -> list:
         """Scan stage nodes. Override in subclasses."""
@@ -78,89 +82,162 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
         """
         return False
 
-    def abyss_run(self, config_prefix: str):
-        """
-        Tool entry: resume an interrupted dungeon, run challenges by the
-        configured strategy, claim rewards, then stop. Not scheduled, runs
-        when started from the tool page.
+    def abyss_mid_settle_visible(self):
+        return False
 
-        Args:
-            config_prefix: task name in config, e.g. 'PureFiction'
-        """
-        logger.hr(config_prefix, level=1)
-        team1 = int(getattr(self.config, f'{config_prefix}_Team1Preset'))
-        team2 = int(getattr(self.config, f'{config_prefix}_Team2Preset'))
-        mode = getattr(self.config, f'{config_prefix}_ChallengeMode')
-        max_retry = int(getattr(self.config, f'{config_prefix}_MaxRetry'))
-        swap = bool(getattr(self.config, f'{config_prefix}_SwapOnRetry', True))
-        assigned = int(getattr(self.config, f'{config_prefix}_AssignedStage', 1))
-        # Buff/axiom card selection per node, only pure fiction exposes it
-        self._abyss_effect_select = {
-            1: str(getattr(self.config, f'{config_prefix}_Node1Buff', '1')),
-            2: str(getattr(self.config, f'{config_prefix}_Node2Buff', '1')),
-        }
-        logger.attr('ChallengeMode', mode)
+    def abyss_final_settle_visible(self):
+        return self.appear(self.SETTLE_BUTTON)
 
-        # If a previous run died inside a dungeon, finish it first
-        self.device.screenshot()
-        if self.appear(self.SETTLE_BUTTON) or self.appear(WAVE_FLAG) or self.appear(MAP_CHECK):
-            logger.info('Resuming inside an abyss dungeon')
-            self.abyss_dungeon_loop()
+    def abyss_battle_visible(self):
+        return self.appear(WAVE_FLAG)
 
-        fought, exhausted = self.abyss_run_challenges(
-            mode=mode, team1_preset=team1, team2_preset=team2,
-            max_retry=max_retry, assigned=assigned, swap_on_retry=swap)
-        logger.attr('Battles fought', fought)
+    def abyss_arena_visible(self):
+        return self.appear(MAP_CHECK)
 
-        self.abyss_claim_rewards()
-        if exhausted:
-            logger.info('Stage rounds exhausted without full stars, '
-                        'adjust teams and start again when ready')
-        self.ui_goto_main()
+    def abyss_dungeon_overlay(self):
+        return False
 
-    def abyss_run_challenges(self, mode='highest', team1_preset=1, team2_preset=2,
-                             max_retry=2, assigned=1, swap_on_retry=True) -> tuple:
+    def abyss_node_settle_visible(self):
+        return self.abyss_node_settle_action()[1] is not None
+
+    def abyss_node_settle_action(self, *, leaving=False):
+        self.device.stuck_record_add('ABYSS_NODE_SETTLEMENT')
+        origin = getattr(self, '_abyss_origin_single_node', False)
+        return read_node_settlement(self.abyss_screens.reader, leaving=leaving or origin,
+                                    final_only=not (self.HAS_NODE_SETTLEMENT or origin))
+
+    def abyss_abort_node_settlement(self, *, skip_first_screenshot=False):
+        """Exit a verified settlement without resuming battle or entering another node."""
+
+        screens = self.abyss_screens
+        clock = screens.clock
+        clear_frames = 0
+        if not skip_first_screenshot:
+            self.device.screenshot()
+        action = self.abyss_node_settle_action(leaving=True)
+        if action[1] is None:
+            return False
+        with screens.navigation(NodeSettlementInput.timeout):
+            retry = NodeSettlementInput(clock.monotonic())
+            while clock.monotonic() < retry.deadline:
+                if action[1] is not None:
+                    clear_frames = 0
+                    _, button = retry.ready(action, clock.monotonic())
+                    if button is not None:
+                        now = clock.monotonic()
+                        if now >= retry.deadline:
+                            break
+                        screens.reader.click(button)
+                        retry.tapped(None, now)
+                        logger.info(f'Abyss abort: settlement exit ({retry.taps}/{retry.max_taps})')
+                else:
+                    retry.hide()
+                    safe = retry.exiting and (self.abyss_home_check() or self.ui_page_appear(page_main))
+                    clear_frames = clear_frames + 1 if safe else 0
+                    if clear_frames >= 2:
+                        logger.info('Abyss abort: confirmed departure from node settlement')
+                        return True
+                self.device.sleep(.5)
+                self.device.screenshot()
+                action = self.abyss_node_settle_action(leaving=True)
+        screens.navigation_fail('Node settlement exit did not reach the stage page or main screen')
+
+    def abyss_entry_phase(self):
+        """Classify the current frame without clicking or selecting a stage."""
+        if self.abyss_final_settle_visible() or self.abyss_node_settle_visible() or self.abyss_mid_settle_visible():
+            return 'settlement'
+        if self.abyss_arena_visible() or self.match_template_luma(BLANK_CLOSE):
+            return 'arena'
+        if self.abyss_battle_visible():
+            return 'battle'
+        if self.appear(PREP_CHECK):
+            return 'prep'
+        return None
+
+    def abyss_advance_detail(self):
+        return False
+
+    def abyss_resume_prep(self, team1, team2):
+        if all(self.abyss_team_filled(node) for node in (1, 2)):
+            self.abyss_enter_dungeon()
+        else:
+            self.abyss_prep_teams_and_enter(team1_preset=team1, team2_preset=team2)
+
+    def abyss_resume_entry(self, team1, team2):
+        """Finish an existing stage before scanning or choosing another."""
+        self.handle_abyss_popup()
+        phase = self.abyss_entry_phase()
+        if phase is None:
+            return False
+        logger.info(f'Abyss entry phase: {phase}, resuming current stage')
+        if phase == 'detail':
+            if not self.abyss_advance_detail():
+                return False
+            phase = self.abyss_entry_phase()
+        if phase == 'prep':
+            self.abyss_resume_prep(team1, team2)
+        self.abyss_dungeon_loop()
+        return True
+
+    def abyss_run_challenges(self, *, team1_preset, team2_preset, max_retry, should_stop) -> tuple:
         """
         The main challenge loop shared by all modes: scan, select a target
-        by mode and per-stage round counts, prep, fight, repeat. A failed
-        battle leaves the stage unimproved so it gets selected again until
-        its rounds are exhausted; with swap_on_retry every retry swaps the
-        node order of the two teams.
+        by star progress and per-stage attempt counts, prep, fight, repeat.
 
         Returns:
             tuple: (battles_fought, exhausted)
                 exhausted: the relevant stage ran out of rounds, callers
                 decide between deferring the task and finishing the week
         """
-        attempts = {}
+        budget = ChallengeAttempts(max_retry)
+        self._abyss_attempt_budget = budget
+        attempts = budget.counts
+        self._abyss_attempts = attempts
+        self._abyss_budget_stopped = False
+        self._abyss_blocked = None
+        self._abyss_unsupported = []
         fought = 0
         # Bounded by: 12 stages * retries plus rescans, far above any real run
         for _ in range(50):
+            if should_stop():
+                self._abyss_budget_stopped = True
+                return fought, False
             self.abyss_goto()
+            self.abyss_before_scan()
             # Let screen transition fades finish, dimmed gold stars
             # during a fade undercount otherwise
             self.device.sleep((0.8, 1.0))
             self.device.screenshot()
             nodes = self.abyss_scan_stages()
             target = abyss_select_target(
-                nodes, mode=mode, attempts=attempts, max_retry=max_retry, assigned=assigned)
+                nodes, attempts=budget.selection_counts(), max_retry=max_retry)
             if target is None:
-                exhausted = abyss_has_exhausted(
-                    nodes, mode=mode, attempts=attempts, max_retry=max_retry, assigned=assigned)
+                exhausted = abyss_has_exhausted(nodes, attempts=attempts, max_retry=max_retry)
                 logger.info(f'Abyss challenges finished, fought={fought}, exhausted={exhausted}')
                 return fought, exhausted
-            att = attempts.get(target.index, 0)
-            logger.hr(f'Challenge {target} (round {att + 1}/{max_retry})', level=1)
-            if swap_on_retry and att % 2 == 1:
-                logger.info('Retry with team order swapped')
-                t1, t2 = team2_preset, team1_preset
-            else:
-                t1, t2 = team1_preset, team2_preset
-            if not self.abyss_prep_stage(target, team1_preset=t1, team2_preset=t2):
-                # Locked or unsupported, never retry this run
-                attempts[target.index] = 999
+            if should_stop():
+                self._abyss_budget_stopped = True
+                return fought, False
+            self._abyss_blocked = target.index
+            result = self.abyss_try_origin(target, nodes, max_retry, team1_preset, team2_preset)
+            if result is not None:
+                origin_fought, _ = result
+                fought += origin_fought
                 continue
-            attempts[target.index] = att + 1
+            logger.hr(f'Challenge {target}', level=1)
+            self._abyss_entry_blocked = False
+            self._as_card_node = None
+            prepared = self.abyss_prep_stage(target, team1_preset=team1_preset, team2_preset=team2_preset)
+            if not prepared:
+                # Locked or unsupported, never retry this run
+                if not self._abyss_entry_blocked:
+                    attempts[target.index] = 999
+                    budget.blocked.add(target.index)
+                continue
+            if budget.record(target.index, self._as_card_node):
+                logger.info(f'Stage {target.index}: resuming node {self._as_card_node} without counting a retry')
+            else:
+                logger.info(f'Stage {target.index}: attempt {attempts[target.index]}/{max_retry}')
             self.abyss_dungeon_loop()
             fought += 1
         logger.warning('abyss_run_challenges hit the loop bound')
@@ -181,18 +258,30 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
         # 20s intervals, any real combat action measures 70+
         return diff > 12.0
 
-    def abyss_dungeon_loop(self):
+    def _abyss_log_unknown_screen(self):
+        try:
+            rows = self.abyss_screens.reader.read((0, 0, 1280, 720))
+            text = [box.source[:100] for box in rows[:20]]
+        except Exception as error:
+            text = f'OCR unavailable ({type(error).__name__})'
+        logger.warning(f'Abyss unrecognized dungeon screen: {text}')
+
+    def abyss_dungeon_loop(self, stop_on_map=False):
         """
         State machine inside an abyss stage, see module docstring.
 
         Pages:
             in: loading screen towards in-dungeon map
-            out: back at the mode's stage screen (abyss_home_check)
+            out: the mode's stage screen, or the arena when stop_on_map is set
         """
         logger.hr('Abyss dungeon', level=2)
         contact = None
-        # Re-issue joystick direction periodically
-        walk_timer = Timer(3)
+        walker = ArenaWalker(clock=self.abyss_screens.clock, blocked_distance=self.WALK_BLOCK_DISTANCE)
+        self._abyss_walk_failed = False
+        # Apply the entry deadline only until the map or battle first appears.
+        # Walking and battle retain their own timers.
+        entry_deadline = self.abyss_screens.clock.monotonic()+90
+        entry_pending = True
         # Walking this long without reaching any battle means stuck
         map_stuck = Timer(150, count=10)
         # Battle screen frozen this long means auto battle is off
@@ -209,31 +298,113 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
         # Ult cutscenes hide the wave flag for a few seconds mid-battle,
         # only consider the battle left after a sustained absence
         battle_left = Timer(8, count=3)
+        intro_check = Timer(5).start()
         self._abyss_prev_frame = None
+        clock = self.abyss_screens.clock
+        node_settlement = last_advanced_node = None
+        unknown_log_at = None
+
+        def log_if_unknown(now):
+            nonlocal unknown_log_at
+            if unknown_log_at is None:
+                unknown_log_at = now + 20
+            elif now >= unknown_log_at:
+                unknown_log_at = now + 60
+                self._abyss_log_unknown_screen()
 
         try:
             while 1:
                 self.device.screenshot()
+                battle_guard = self._abyss_battle_guard
 
-                if self.abyss_mid_settle_handler():
+                settlement_action = self.abyss_node_settle_action(leaving=stop_on_map)
+                if settlement_action[1] is not None:
+                    if contact is not None:
+                        contact.up()
+                        contact = None
+                    now = clock.monotonic()
+                    if node_settlement is None:
+                        node_settlement = NodeSettlementInput(now)
+                    if now >= node_settlement.deadline:
+                        raise GameStuckError('Abyss node settlement did not resolve after 30 seconds')
+                    reader = self.abyss_screens.reader
+                    next_node, button = node_settlement.ready(settlement_action, now)
+                    if button is None:
+                        log_if_unknown(now)
+                        continue
+                    if (not node_settlement.taps and next_node is not None
+                            and last_advanced_node is not None and next_node <= last_advanced_node):
+                        log_if_unknown(now)
+                        continue
+                    if node_settlement.taps:
+                        logger.info(f'Abyss node settlement: retry {button.source} '
+                                    f'(tap {node_settlement.taps + 1}/{node_settlement.max_taps})')
+                    elif next_node is None:
+                        score = reader.text('积分', NODE_SETTLEMENT_SCORE)
+                        logger.info(f'Abyss node settlement: exit; score {score.source if score else "unread"}; '
+                                    'stars will be refreshed on the stage page')
+                    else:
+                        logger.info(f'Abyss node settlement: continue to node {next_node}')
+                    now = clock.monotonic()
+                    if now >= node_settlement.deadline:
+                        raise GameStuckError('Abyss node settlement did not resolve after 30 seconds')
+                    reader.click(button)
+                    node_settlement.tapped(next_node, now)
+                    if node_settlement.taps == 1:
+                        unknown_log_at = None
+                    if next_node is not None and node_settlement.taps == 1:
+                        last_advanced_node = next_node
+                        entry_pending, entry_deadline = True, now + 90
+                        was_in_battle = False
+                        stall_clicks = 0
+                        battle_left.clear()
+                        battle_stall.clear()
+                        map_stuck.clear()
+                        self._abyss_prev_frame = None
+                        walker.reset_search()
                     continue
-                if self.appear(self.SETTLE_BUTTON):
+                if node_settlement is not None:
+                    node_settlement.hide()
+                if self.abyss_mid_settle_handler():
+                    unknown_log_at = None
+                    continue
+                if self.abyss_final_settle_visible():
+                    if battle_guard is not None:
+                        battle_guard.finish_battle()
                     if contact is not None:
                         contact.up()
                         contact = None
                     logger.info('Abyss settlement appeared')
                     break
+                # Check map and battle templates before OCR so detours can update every frame.
+                in_battle = self.abyss_battle_visible()
+                in_map = not in_battle and self.abyss_arena_visible()
+                if in_battle or in_map:
+                    node_settlement = unknown_log_at = None
+                if in_battle and battle_guard is not None:
+                    battle_guard.start_battle()
                 # Defensive: some exit paths (e.g. failed node 1 in apocalyptic
                 # shadow) land back on the stage screen without a settlement
-                if self.abyss_home_check():
+                if not in_map and not in_battle and self.abyss_home_check():
+                    if battle_guard is not None:
+                        battle_guard.finish_battle()
                     if contact is not None:
                         contact.up()
                         contact = None
-                    logger.info('Back at abyss stage screen without settlement')
+                    if node_settlement is not None and node_settlement.exiting:
+                        self.abyss_screens.wait_home(timeout=30)
+                    else:
+                        self.abyss_screens.wait_home()
+                        logger.info('Back at abyss stage screen without settlement')
                     return
+                if (node_settlement is not None and node_settlement.exiting
+                        and clock.monotonic() >= node_settlement.deadline):
+                    raise GameStuckError('Abyss node settlement exit did not return to the stage page')
                 # A lost battle returns to the stage prep screen after its
                 # fail dialog. Back out, the run loop rescans and retries
                 if self.appear(PREP_CHECK):
+                    if battle_guard is not None:
+                        battle_guard.finish_battle()
                     if contact is not None:
                         contact.up()
                         contact = None
@@ -241,8 +412,23 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
                     self.abyss_exit_prep_if_stuck()
                     return
 
-                in_battle = self.appear(WAVE_FLAG)
-                in_map = not in_battle and self.appear(MAP_CHECK)
+                if entry_pending:
+                    if in_map or in_battle:
+                        entry_pending = False
+                    elif self.abyss_screens.clock.monotonic() >= entry_deadline:
+                        raise AbyssWalkStuck('Abyss entry timed out: no map or battle after 90 seconds; start cleanup')
+                if not in_map and not in_battle and map_stuck.started() and map_stuck.reached():
+                    raise AbyssWalkStuck('Abyss walking timed out: brief map detection loss '
+                                         'does not reset the 150s limit')
+                if not in_battle and not in_map and intro_check.reached():
+                    # Skip large-region OCR during cutscenes that hide the battle HUD.
+                    intro_check.reset()
+                    if self.abyss_screens.intro_button():
+                        if contact is not None:
+                            contact.up()
+                            contact = None
+                        self.abyss_screens.wait_home()
+                        return
                 if in_battle:
                     battle_left.clear()
                 else:
@@ -256,8 +442,13 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
                             battle_left.start()
                         if battle_left.reached():
                             was_in_battle = False
-                if not in_map:
+                if in_battle:
                     map_stuck.clear()
+                    walker.reset_search()
+                elif not in_map and contact is not None:
+                    contact.up()
+                    contact = None
+                    walker.pause_tracking()
 
                 if in_battle:
                     # Battle legitimately runs for minutes without clicks
@@ -317,37 +508,31 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
                     continue
 
                 if in_map:
-                    # Walking spams A and RUN clicks for a while
+                    if stop_on_map:
+                        return  # Cleanup exits directly via MAP_EXIT without walking.
                     self.device.stuck_record_clear()
                     self.device.click_record_clear()
                     if not map_stuck.started():
                         map_stuck.start()
                     if map_stuck.reached():
-                        raise GameStuckError('Walked too long without triggering battle in abyss dungeon')
+                        raise AbyssWalkStuck('Abyss walking timed out: no battle after 150 seconds; exit the map')
                     if contact is None:
                         contact = JoystickContact(self)
-                        contact.set(direction=0, run=True)
-                        walk_timer.reset()
-                    elif walk_timer.reached():
-                        contact.set(direction=0, run=True)
-                        walk_timer.reset()
-                    self.handle_map_run_2x()
-                    self.handle_map_A()
+                    walker.update(self,contact)
+                    walker.sprint(self)
+                    walker.attack(self)
                     continue
 
                 # Overlays and popups (loading screens fall through harmlessly)
-                if self.match_template_luma(BLANK_CLOSE, interval=2):
-                    logger.info(f'{BLANK_CLOSE} -> click blank')
-                    self.device.click(BLANK_CLOSE)
+                if (self.abyss_dungeon_overlay() or handle_blank_close(self, interval=2, log=True)
+                        or self.handle_tutorial() or self.handle_forgotten_hall_buff()
+                        or self.handle_popup_confirm() or self.handle_popup_single()):
+                    unknown_log_at = None
                     continue
-                if self.handle_tutorial():
-                    continue
-                if self.handle_forgotten_hall_buff():
-                    continue
-                if self.handle_popup_confirm():
-                    continue
-                if self.handle_popup_single():
-                    continue
+                log_if_unknown(clock.monotonic())
+        except AbyssWalkStuck:
+            self._abyss_walk_failed = True
+            raise
         finally:
             if contact is not None:
                 contact.up()
@@ -371,18 +556,20 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
                 self.device.screenshot()
 
             if self.abyss_home_check():
+                self.abyss_screens.wait_home()
                 logger.info('Back at abyss stage screen')
                 break
             if timeout.reached():
                 logger.warning('abyss_settle_exit timeout')
                 break
+            if self.abyss_screens.intro_button():
+                self.abyss_screens.wait_home()
+                return
             if self.appear_then_click(self.SETTLE_BUTTON, interval=3):
                 continue
             if self.appear_then_click(QUICK_CLEAR_CONFIRM, interval=2):
                 continue
-            if self.match_template_luma(BLANK_CLOSE, interval=2):
-                logger.info(f'{BLANK_CLOSE} -> click blank')
-                self.device.click(BLANK_CLOSE)
+            if handle_blank_close(self, interval=2, log=True):
                 continue
             if self.handle_reward():
                 continue
@@ -393,90 +580,40 @@ class AbyssCombatLoop(AbyssPrep, MapControlJoystick, CombatState):
             if self.handle_popup_single():
                 continue
 
-    def abyss_claim_rewards(self):
-        """
-        Claim star-count rewards from the mode's reward panel.
+    def abyss_leave_arena(self):
+        """Like ui_leave_special, exit only from a confirmed map without resuming walking."""
+        screens = self.abyss_screens
+        requested = False
+        logger.info('Exit abyss map directly: MAP_EXIT -> POPUP_CONFIRM')
+        with screens.navigation(45):
+            for _ in range(30):
+                screens.reader.snapshot()
+                in_map = self.abyss_arena_visible() or self.is_in_map_exit()
+                if not in_map and (self.abyss_home_check() or self.ui_page_appear(page_main)):
+                    screens.recover()
+                    logger.info('Exited abyss map directly')
+                    return
+                button = arena_exit_button(self, confirm=True, interval=2) if requested else None
+                if button is None:
+                    button = arena_exit_button(self, interval=2, strict=False)
+                if button is not None:
+                    self.device.click(button)
+                    requested = True
+                self.device.sleep(0.5)
+        screens.navigation_fail('MAP_EXIT did not close the map')
 
-        Pages:
-            in: the mode's stage screen
-            out: the mode's stage screen
-        """
-        if self.REWARD_ENTRY is None:
-            logger.info('This mode has no reward panel, skip claiming')
+    def abyss_cleanup_dungeon(self):
+        self.device.screenshot()
+        if self.abyss_abort_node_settlement(skip_first_screenshot=True):
             return
-        logger.hr('Abyss claim rewards', level=2)
-        if not self._abyss_reward_open():
+        if self.abyss_arena_visible() or (getattr(self, '_abyss_walk_failed', False) and self.is_in_map_exit()):
+            self.abyss_leave_arena()
             return
-        for tab in [None] + list(self.REWARD_TABS):
-            if tab is not None:
-                self.device.click(tab)
-                self.device.sleep((0.8, 1.0))
-            self._abyss_reward_claim_tab()
-        self._abyss_reward_close()
-
-    def _abyss_reward_panel_visible(self) -> bool:
-        ocr = Ocr(ClickButton((150, 170, 350, 620), name='OCR_REWARD_PANEL'), lang='cn')
-        for row in ocr.detect_and_ocr(self.device.image):
-            if '累计获得' in row.ocr_text or '馈赠' in row.ocr_text:
-                return True
-        return False
-
-    def _abyss_reward_open(self) -> bool:
-        logger.info('Open reward panel')
-        timeout = Timer(20, count=10).start()
-        interval = Timer(3)
-        while 1:
+        if self.abyss_battle_visible() or self.abyss_final_settle_visible():
+            # If already in battle, wait for a safe screen without resuming walking on the map.
+            self.abyss_dungeon_loop(stop_on_map=True)
             self.device.screenshot()
-            if self._abyss_reward_panel_visible():
-                return True
-            if timeout.reached():
-                logger.warning('Cannot open reward panel, skip claiming')
-                return False
-            if self.match_template_luma(BLANK_CLOSE, interval=2):
-                self.device.click(BLANK_CLOSE)
-                continue
-            if self.handle_popup_single():
-                continue
-            if interval.reached():
-                self.device.click(self.REWARD_ENTRY)
-                interval.reset()
-
-    def _abyss_reward_claim_tab(self):
-        for _ in range(12):
-            self.device.screenshot()
-            if self.match_template_luma(BLANK_CLOSE, interval=1):
-                logger.info(f'{BLANK_CLOSE} -> click blank')
-                self.device.click(BLANK_CLOSE)
-                self.device.sleep((0.6, 0.8))
-                continue
-            if self.handle_reward():
-                continue
-            ocr = Ocr(ClickButton((930, 170, 1120, 665), name='OCR_CLAIM'), lang='cn')
-            buttons = [row for row in ocr.detect_and_ocr(self.device.image)
-                       if row.ocr_text.strip() == '领取']
-            if not buttons:
-                logger.info('No more claimable rewards in this tab')
-                break
-            box = buttons[0].box
-            logger.info(f'Claim reward at {box}')
-            self.device.click(ClickButton(tuple(box), name='CLAIM'))
-            self.device.sleep((1.0, 1.3))
-
-    def _abyss_reward_close(self):
-        logger.info('Close reward panel')
-        timeout = Timer(20, count=10).start()
-        while 1:
-            self.device.screenshot()
-            if self.abyss_home_check() and not self._abyss_reward_panel_visible():
-                break
-            if timeout.reached():
-                logger.warning('Close reward panel timeout')
-                break
-            if self.match_template_luma(BLANK_CLOSE, interval=2):
-                self.device.click(BLANK_CLOSE)
-                continue
-            if self.handle_reward():
-                continue
-            if self.REWARD_PANEL_CLOSE is not None:
-                self.device.click(self.REWARD_PANEL_CLOSE)
-                self.device.sleep((0.8, 1.0))
+            if self.abyss_arena_visible() or self.is_in_map_exit():
+                self.abyss_leave_arena()
+        else:
+            self.abyss_exit_prep_if_stuck()

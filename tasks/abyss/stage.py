@@ -5,8 +5,41 @@ modes: Pure Fiction / Memory of Chaos / Apocalyptic Shadow.
 import cv2
 import numpy as np
 
-from module.base.utils import crop
 from module.logger import logger
+
+
+class ChallengeAttempts:
+    """Count attempts per stage; allow one free node advance and a next-node check at the limit."""
+    def __init__(self, limit):
+        self.limit = limit
+        self.counts = {}
+        self.nodes = {}
+        self.blocked = set()
+
+    def progress(self, stage, node):
+        previous = self.nodes.get(stage)
+        return node is not None and previous is not None and node > previous
+
+    def selection_counts(self):
+        counts = self.counts.copy()
+        for stage, node in self.nodes.items():
+            if node == 1 and stage not in self.blocked and counts.get(stage, 0) >= self.limit:
+                counts[stage] = self.limit-1  # Allow viewing cards; recheck before starting the challenge.
+        return counts
+
+    def allow(self, stage, node=None):
+        if self.counts.get(stage, 0) < self.limit or self.progress(stage, node):
+            return True
+        self.blocked.add(stage)
+        return False
+
+    def record(self, stage, node=None):
+        progress = self.progress(stage, node)
+        if not progress:
+            self.counts[stage] = self.counts.get(stage, 0)+1
+        if node is not None:
+            self.nodes[stage] = max(node, self.nodes.get(stage, 0))
+        return progress
 
 
 class AbyssStageNode:
@@ -15,7 +48,6 @@ class AbyssStageNode:
 
     status: 'open' / 'cleared' / 'locked' / 'unknown'
     stars: 0-3 counted from gold star glyphs, None when unreadable
-        (e.g. the selected tab in apocalyptic shadow renders enlarged)
     """
 
     def __init__(self, index, button):
@@ -23,6 +55,8 @@ class AbyssStageNode:
         self.button = button
         self.status: str = 'unknown'
         self.stars = None
+        self.in_progress = False
+        self.inferred_full = False
 
     @property
     def enterable(self) -> bool:
@@ -32,114 +66,65 @@ class AbyssStageNode:
     def full_starred(self) -> bool:
         return self.stars is not None and self.stars >= 3
 
-    @property
-    def stars_known_zero(self) -> bool:
-        if self.stars is not None:
-            return self.stars == 0
-        # Stars unreadable: only un-attempted stages count as zero
-        return self.status in ['open', 'unknown']
-
     def __repr__(self):
         stars = '?' if self.stars is None else self.stars
         return f'Stage_{self.index:02d}({self.status}, {stars}*)'
 
 
-def abyss_count_stars(image, area) -> int:
+def abyss_count_stars(image, area, *, compensate_background=False, bright_core=False):
     """
-    Count gold star glyphs inside the area via connected components.
-    Gold measures ~(241, 189, 110), one star is a 45-155 px cluster
-    depending on the mode, empty star outlines and backgrounds measure 0.
-    Star glint animation can hide a cluster in a single frame, callers
-    should keep the max count across scan passes.
+    Count one star per slot with at least 12 gold pixels, not by OCR or connected components.
+    For the purple fade at the edges of the Memory of Chaos list, use the slot's top and
+    bottom as background and require 20 additional yellow pixels (R > G > B).
+    Return unknown for incomplete regions; the scanner handles color conflicts across frames.
     """
-    img = crop(image, area, copy=False)
-    height, width = img.shape[:2]
-    px = img.reshape(-1, 3).astype(int)
-    mask = (np.abs(px[:, 0] - 241) < 30) & (np.abs(px[:, 1] - 189) < 30) & (np.abs(px[:, 2] - 110) < 40)
-    mask = mask.reshape(height, width).astype(np.uint8)
-    n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    left, top, right, bottom = map(int, area)
+    if image is None or not (0 <= left < right <= image.shape[1]
+                             and 0 <= top < bottom <= image.shape[0]):
+        return None
+    img = image[top:bottom, left:right]
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    mask = cv2.inRange(hsv, (8, 65, 50), (38, 255, 255))
+    if bright_core:
+        value = hsv[:, :, 2]
+        background = np.median(np.concatenate((value[:5], value[-5:])), axis=0)
+        mask[(value < 185) | (value < background + 25)] = 0
     count = 0
-    for i in range(1, n):
-        w, h = stats[i, cv2.CC_STAT_WIDTH], stats[i, cv2.CC_STAT_HEIGHT]
-        # Stars are roughly square blobs, gold decoration lines are thin
-        if stats[i, cv2.CC_STAT_AREA] >= 12 and h >= 5 and w <= h * 3:
+    for slot, gold in zip(np.array_split(img, 3, axis=1), np.array_split(mask, 3, axis=1)):
+        if np.count_nonzero(gold) >= 12:
             count += 1
-    return min(count, 3)
+        elif compensate_background:
+            background = np.median(np.concatenate((slot[:3], slot[-3:])), axis=(0, 1))
+            delta = slot.astype(float) - background
+            red, green, blue = delta.transpose(2, 0, 1)
+            yellow = (red > 20) & (red-green > 5) & (green-blue > 8)
+            count += int(np.count_nonzero(yellow) >= 20)
+    return count
 
 
-def _abyss_stage_done(node) -> bool:
-    """Full-starred, or cleared with unreadable stars (nothing to gain)."""
-    return node.full_starred or (node.status == 'cleared' and node.stars is None)
-
-
-def abyss_select_target(nodes, mode='highest', attempts=None, max_retry=2, assigned=1):
-    """
-    Args:
-        nodes: list of AbyssStageNode
-        mode:
-            'highest': the highest unlocked stage if not full-starred (default)
-            'push': the first (lowest) stage that is not full-starred,
-                hammer it until full or rounds exhausted
-            'assign': the manually assigned stage only
-        attempts: {stage_index: attempts_this_run}
-        max_retry: max rounds per stage per run, retries swap team order
-        assigned: stage index for the 'assign' mode
-
-    Returns:
-        AbyssStageNode: or None if nothing left to do
-    """
+def abyss_select_target(nodes, attempts=None, max_retry=2):
+    """Select the first stage that needs stars unless its attempts are exhausted."""
+    # Do not treat unknown stages as incomplete or skip them after a bounded rescan.
+    from tasks.abyss.scanning import UnstableStageScan, unique
+    if not unique(nodes) or any(n.stars is None or n.status == 'unknown' for n in nodes):
+        raise UnstableStageScan('Unknown stage data or duplicate numbers; stop the challenge')
     attempts = attempts or {}
-
-    def tried(n):
-        return attempts.get(n.index, 0)
 
     enterable = [n for n in nodes if n.enterable]
     if not enterable:
         logger.warning('No enterable stage found')
         return None
 
-    if mode == 'push':
-        nonfull = [n for n in enterable if not n.full_starred]
-        if not nonfull:
-            return None
-        first = min(nonfull, key=lambda n: n.index)
-        if tried(first) >= max_retry:
-            return None
-        return first
-    if mode == 'assign':
-        match = [n for n in enterable if n.index == int(assigned)]
-        if not match:
-            logger.warning(f'Assigned stage {assigned} not found or locked')
-            return None
-        node = match[0]
-        if _abyss_stage_done(node) or tried(node) >= max_retry:
-            return None
-        return node
-    # 'highest' (default)
-    top = max(enterable, key=lambda n: n.index)
-    if _abyss_stage_done(top) or tried(top) >= max_retry:
-        return None
-    return top
+    first = min((node for node in enterable if not node.full_starred), key=lambda node: node.index, default=None)
+    return first if first is not None and attempts.get(first.index, 0) < max_retry else None
 
 
-def abyss_has_exhausted(nodes, mode='highest', attempts=None, max_retry=2, assigned=1) -> bool:
+def abyss_has_exhausted(nodes, attempts=None, max_retry=2) -> bool:
     """
     Whether the mode-relevant stage still needs work but ran out of rounds.
     Used to decide between deferring the task and finishing the week.
     """
     attempts = attempts or {}
 
-    def tried(n):
-        return attempts.get(n.index, 0)
-
-    enterable = [n for n in nodes if n.enterable]
-    if not enterable:
-        return False
-    if mode == 'push':
-        relevant = [n for n in enterable if not n.full_starred and n.stars is not None]
-    elif mode == 'assign':
-        relevant = [n for n in enterable if n.index == int(assigned) and not _abyss_stage_done(n)]
-    else:
-        top = max(enterable, key=lambda n: n.index)
-        relevant = [] if _abyss_stage_done(top) else [top]
-    return any(tried(n) >= max_retry for n in relevant)
+    return any(node.enterable and node.stars is not None and not node.full_starred
+               and attempts.get(node.index, 0) >= max_retry for node in nodes)

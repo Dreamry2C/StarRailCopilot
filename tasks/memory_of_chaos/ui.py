@@ -1,87 +1,53 @@
 import re
 
+from tasks.abyss.reader import stage_digits
 from module.base.button import ClickButton
-from module.logger import logger
 from module.ocr.ocr import Ocr
-from tasks.abyss.assets.assets_abyss_prep import PREP_CHECK
 from tasks.abyss.combat import AbyssCombatLoop
 from tasks.abyss.stage import AbyssStageNode, abyss_count_stars
-from tasks.base.assets.assets_base_page import FORGOTTEN_HALL_CHECK
-from tasks.dungeon.keywords import KEYWORDS_DUNGEON_NAV
-
-
-class MemoryOfChaosStageNode(AbyssStageNode):
-    """
-    MoC crystals show no status words, stars are the only state display.
-    Locked stages are not visually distinguished, they are handled
-    behaviorally: entering fails -> skip the stage.
-    """
-    pass
+from tasks.base.page import page_forgotten_hall
+from tasks.abyss.scanning import scan_for_challenge
+from tasks.abyss.stage_ocr import split_stage_rows
 
 
 class MemoryOfChaosUI(AbyssCombatLoop):
-    NAV_KEYWORD = KEYWORDS_DUNGEON_NAV.Forgotten_Hall
-
-    def abyss_home_check(self) -> bool:
-        # FORGOTTEN_HALL_CHECK also matches the prep screen (same top-left
-        # emblem), exclude prep by its team label
-        return self.appear(FORGOTTEN_HALL_CHECK) and not self.appear(PREP_CHECK)
+    abyss_mode = 'MemoryOfChaos'
+    abyss_page = page_forgotten_hall
 
     def _moc_stage_stars(self, box) -> int:
         """
-        Count gold stars right below a stage number box.
-        One MoC star is a ~155 px cluster, crystal glow measures 0.
+        At 1280x720, read three slots below the number, 28 px apart, without star OCR.
         """
-        x_center = int((box[0] + box[2]) / 2)
-        area = (max(0, x_center - 65), box[3], min(1280, x_center + 65), min(720, box[3] + 50))
-        return abyss_count_stars(self.device.image, area)
+        area = (box[0]+4, box[3]-2, box[0]+88, box[3]+34)
+        return abyss_count_stars(self.device.image, area, compensate_background=True)
 
-    def abyss_scan_stages(self, skip_first_screenshot=True) -> list[MemoryOfChaosStageNode]:
-        """
-        Scan visible stage crystals via OCR, multi-pass union since detection
-        on the big stylized numbers is flaky.
+    def abyss_scan_stages(self):
+        self.abyss_screens.wait_home()
+        return scan_for_challenge(self, self._abyss_scan_frame)
 
-        Pages:
-            in: page_forgotten_hall
-        """
-        digits = {}
-        # Star glint animation can hide a cluster in a single frame
-        star_history = {}
+    def _abyss_scan_frame(self):
+        # Read the current frame only; do not mix coordinates across animations.
+        ocr = Ocr(ClickButton((140, 240, 1280, 600), name='OCR_MOC_STAGE'), lang='cn')
         nodes = []
-        for attempt in range(4):
-            if skip_first_screenshot and attempt == 0:
-                pass
-            else:
-                self.device.screenshot()
-
-            region = [(140, 240, 1280, 570), (150, 230, 1270, 580)][attempt % 2]
-            ocr = Ocr(ClickButton(region, name='OCR_MOC_STAGE'), lang='cn')
-            results = ocr.detect_and_ocr(self.device.image)
-            for row in results:
-                text = row.ocr_text.strip()
-                if re.fullmatch(r'[0oO]?\d{1,2}', text.replace('o', '0').replace('O', '0')):
-                    box = tuple(row.box)
-                    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-                    if not any(abs(cx - x) < 30 and abs(cy - y) < 30 for cx, cy in digits):
-                        digits[(x, y)] = (box, text)
-
-            nodes = []
-            for key, (box, text) in digits.items():
-                try:
-                    index = int(re.sub(r'\D', '', text))
-                except ValueError:
-                    continue
-                if not 1 <= index <= 12:
-                    continue
-                node = MemoryOfChaosStageNode(index, ClickButton(box, name=f'STAGE_{index:02d}'))
-                count = self._moc_stage_stars(box)
-                node.stars = star_history[key] = max(star_history.get(key, 0), count)
-                node.status = 'cleared' if node.stars > 0 else 'open'
-                nodes.append(node)
-            nodes = sorted(nodes, key=lambda n: n.index)
-
-            if attempt >= 1 and len(nodes) >= 3:
-                break
-
-        logger.info(f'Memory of chaos stages: {nodes}')
-        return nodes
+        results = ocr.detect_and_ocr(self.device.image)
+        self._abyss_raw_ocr = [row.ocr_text for row in results]
+        results = split_stage_rows(self.device.image, results, maximum=12,
+                                   number_height=64, raw=self._abyss_raw_ocr)
+        for row in results:
+            text = stage_digits(row.ocr_text.strip())
+            if not re.fullmatch(r'0?\d{1,2}', text):
+                continue
+            index = int(text)
+            if not 1 <= index <= 12:
+                continue
+            box = tuple(row.box)
+            # Filter out small text such as round counts in the Star Origin panel.
+            if box[3]-box[1] < 28:
+                continue
+            node = AbyssStageNode(index, ClickButton(box, name=f'STAGE_{index:02d}'))
+            node.stars = self._moc_stage_stars(box)
+            node.color_stars = node.stars
+            if node.stars is not None:
+                node.status = 'cleared' if node.stars else 'open'
+            nodes.append(node)
+        return sorted(nodes, key=lambda n:n.index)

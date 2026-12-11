@@ -62,6 +62,10 @@
       "name": "Echo of War",
       "help": ""
     },
+    "Abyss": {
+      "name": "Treasures Lightward",
+      "help": ""
+    },
     "RogueWeekly": {
       "name": "Simulated Universe weekly points",
       "help": "The three modes share weekly points (currently 18000). Check points and return to the scheduler after every run; wait until the next Monday server reset once full. Configure the selected mode under Roguelike; its independent task need not be enabled. Weekly Divergent Universe uses full runs."
@@ -85,18 +89,6 @@
     "PlannerScan": {
       "name": "Character Planner",
       "help": ""
-    },
-    "PureFiction": {
-      "name": "Pure Fiction",
-      "help": "Auto challenge Pure Fiction"
-    },
-    "MemoryOfChaos": {
-      "name": "Forgotten Hall",
-      "help": "Auto challenge Memory of Chaos"
-    },
-    "ApocalypticShadow": {
-      "name": "Apocalyptic Shadow",
-      "help": "Auto challenge Apocalyptic Shadow"
     }
   },
   "Scheduler": {
@@ -1379,193 +1371,6 @@
       "1": "1"
     }
   },
-  "PureFiction": {
-    "_info": {
-      "name": "Pure Fiction Settings",
-      "help": "Auto challenge with in-game team presets"
-    },
-    "ChallengeMode": {
-      "name": "Challenge strategy",
-      "help": "highest: only the highest unlocked stage; push: hammer the first non-full-star stage; assign: only the stage set below",
-      "highest": "Default (highest unlocked stage)",
-      "push": "Push (first non-3-star stage)",
-      "assign": "Assigned stage only"
-    },
-    "AssignedStage": {
-      "name": "Assigned stage",
-      "help": "Stage index, used by the \"assign\" strategy"
-    },
-    "MaxRetry": {
-      "name": "Max rounds per stage",
-      "help": "Max rounds on the same stage within one run, stops when used up"
-    },
-    "SwapOnRetry": {
-      "name": "Swap node teams between rounds",
-      "help": "When checked, retries on the same stage swap which preset fights which node"
-    },
-    "Team1Preset": {
-      "name": "Team preset index for node 1",
-      "help": "Index in the in-game preset team list, top to bottom",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Team2Preset": {
-      "name": "Team preset index for node 2",
-      "help": "Nodes cannot share characters, make sure the two presets do not overlap",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Node1Buff": {
-      "name": "Node 1 buff",
-      "help": "Which Pure Fiction buff to take on this node, or pick randomly",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "random": "Random"
-    },
-    "Node2Buff": {
-      "name": "Node 2 buff",
-      "help": "Which Pure Fiction buff to take on this node, or pick randomly",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "random": "Random"
-    }
-  },
-  "MemoryOfChaos": {
-    "_info": {
-      "name": "Forgotten Hall Settings",
-      "help": "Auto challenge Memory of Chaos with in-game team presets"
-    },
-    "ChallengeMode": {
-      "name": "Challenge strategy",
-      "help": "highest: only the highest unlocked stage; push: hammer the first non-full-star stage; assign: only the stage set below",
-      "highest": "Default (highest unlocked stage)",
-      "push": "Push (first non-3-star stage)",
-      "assign": "Assigned stage only"
-    },
-    "AssignedStage": {
-      "name": "Assigned stage",
-      "help": "Stage index, used by the \"assign\" strategy"
-    },
-    "MaxRetry": {
-      "name": "Max rounds per stage",
-      "help": "Max rounds on the same stage within one run, stops when used up"
-    },
-    "SwapOnRetry": {
-      "name": "Swap node teams between rounds",
-      "help": "When checked, retries on the same stage swap which preset fights which node"
-    },
-    "Team1Preset": {
-      "name": "Team preset index for node 1",
-      "help": "Index in the in-game preset team list, top to bottom",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Team2Preset": {
-      "name": "Team preset index for node 2",
-      "help": "Nodes cannot share characters, make sure the two presets do not overlap",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    }
-  },
-  "ApocalypticShadow": {
-    "_info": {
-      "name": "Apocalyptic Shadow Settings",
-      "help": "Auto challenge with in-game team presets, first axiom auto-selected"
-    },
-    "ChallengeMode": {
-      "name": "Challenge strategy",
-      "help": "highest: only the highest unlocked stage; push: hammer the first non-full-star stage; assign: only the stage set below",
-      "highest": "Default (highest unlocked stage)",
-      "push": "Push (first non-3-star stage)",
-      "assign": "Assigned stage only"
-    },
-    "AssignedStage": {
-      "name": "Assigned stage",
-      "help": "Stage index, used by the \"assign\" strategy"
-    },
-    "MaxRetry": {
-      "name": "Max rounds per stage",
-      "help": "Max rounds on the same stage within one run, stops when used up"
-    },
-    "SwapOnRetry": {
-      "name": "Swap node teams between rounds",
-      "help": "When checked, retries on the same stage swap which preset fights which node"
-    },
-    "Team1Preset": {
-      "name": "Team preset index for node 1",
-      "help": "Index in the in-game preset team list, top to bottom",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    },
-    "Team2Preset": {
-      "name": "Team preset index for node 2",
-      "help": "Nodes cannot share characters, make sure the two presets do not overlap",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "10": "10",
-      "11": "11",
-      "12": "12"
-    }
-  },
   "Weekly": {
     "_info": {
       "name": "Echo of War Settings",
@@ -1597,6 +1402,143 @@
       "7": "7",
       "8": "8",
       "9": "9"
+    }
+  },
+  "Abyss": {
+    "_info": {
+      "name": "Treasures Lightward Settings",
+      "help": "Attempt the challenges once a week, skip modes that already have full stars, and claim star rewards afterwards"
+    },
+    "MemoryOfChaos": {
+      "name": "Challenge Memory of Chaos",
+      "help": ""
+    },
+    "PureFiction": {
+      "name": "Challenge Pure Fiction",
+      "help": ""
+    },
+    "ApocalypticShadow": {
+      "name": "Challenge Apocalyptic Shadow",
+      "help": ""
+    },
+    "AnomalyArbitration": {
+      "name": "Challenge Anomaly Arbitration",
+      "help": "Only uncleared knight stages and the king stage on normal difficulty are challenged, teams of cleared knight stages are never changed"
+    },
+    "MaxMinutes": {
+      "name": "Run Time Limit (Minutes)",
+      "help": "No new challenge starts after the limit is reached"
+    },
+    "MaxRetry": {
+      "name": "Max Attempts per Stage",
+      "help": "Retry while the stage is not at full stars. After the limit the mode stops, and is skipped next week if its stars are unchanged"
+    },
+    "Exhausted": {
+      "name": "Abyss.Exhausted.name",
+      "help": "Abyss.Exhausted.help"
+    }
+  },
+  "AbyssTeam": {
+    "_info": {
+      "name": "Team Settings",
+      "help": "Use in-game team presets. Teams must not share characters"
+    },
+    "Team1Preset": {
+      "name": "Team 1",
+      "help": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "Team2Preset": {
+      "name": "Team 2",
+      "help": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "Team3Preset": {
+      "name": "Team 3",
+      "help": "Used by Star Origin and the knight stages of Anomaly Arbitration, select \"Not used\" to skip Star Origin",
+      "0": "Not used",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    },
+    "KingPreset": {
+      "name": "King Team",
+      "help": "Used by the king stage of Anomaly Arbitration, may share characters with other teams",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    }
+  },
+  "AbyssAssist": {
+    "_info": {
+      "name": "Finish Current Stage",
+      "help": ""
+    },
+    "Start": {
+      "name": "Auto Finish Current Stage",
+      "help": "Choose your teams, enter the stage and click Start to challenge every boss in the stage in a row"
+    }
+  },
+  "AbyssStorage": {
+    "_info": {
+      "name": "Treasures Lightward",
+      "help": ""
+    },
+    "MemoryOfChaos": {
+      "name": "Memory of Chaos",
+      "help": ""
+    },
+    "PureFiction": {
+      "name": "Pure Fiction",
+      "help": ""
+    },
+    "ApocalypticShadow": {
+      "name": "Apocalyptic Shadow",
+      "help": ""
+    },
+    "AnomalyArbitration": {
+      "name": "Anomaly Arbitration",
+      "help": "Knight stage stars, king stage stars"
     }
   },
   "DailyStorage": {

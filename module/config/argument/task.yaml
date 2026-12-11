@@ -62,6 +62,12 @@ Weekly:
       - Scheduler
       - Weekly
       - DungeonSupport
+    Abyss:
+      - Scheduler
+      - Abyss
+      - AbyssTeam
+      - AbyssStorage
+      - AbyssAssist
     RogueWeekly:
       - Scheduler
       - RogueWeekly
@@ -98,10 +104,3 @@ Tool:
       - Daemon
     PlannerScan:
       - PlannerScan
-    # [fork] abyss tasks are tools: click to run, no scheduling
-    PureFiction:
-      - PureFiction
-    MemoryOfChaos:
-      - MemoryOfChaos
-    ApocalypticShadow:
-      - ApocalypticShadow

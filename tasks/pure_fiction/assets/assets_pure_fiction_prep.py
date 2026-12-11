@@ -14,3 +14,25 @@ ENTER_STORY = ButtonWrapper(
     ),
     en=None,
 )
+ORIGIN_EMPTY_EFFECT = ButtonWrapper(
+    name='ORIGIN_EMPTY_EFFECT',
+    cn=Button(
+        file='./assets/cn/pure_fiction/prep/ORIGIN_EMPTY_EFFECT.png',
+        area=(1220, 232, 1245, 257),
+        search=(1200, 212, 1265, 277),
+        color=(85, 86, 92),
+        button=(1220, 232, 1245, 257),
+    ),
+    en=None,
+)
+ORIGIN_PICKER_CLOSE = ButtonWrapper(
+    name='ORIGIN_PICKER_CLOSE',
+    cn=Button(
+        file='./assets/cn/pure_fiction/prep/ORIGIN_PICKER_CLOSE.png',
+        area=(491, 374, 513, 396),
+        search=(471, 354, 533, 416),
+        color=(35, 39, 45),
+        button=(491, 374, 513, 396),
+    ),
+    en=None,
+)

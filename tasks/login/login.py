@@ -14,6 +14,15 @@ from tasks.rogue.blessing.ui import RogueUI
 
 class Login(LoginAndroidCloud, RogueUI, AgreementHandler, UIDHandler):
     login_expected_end = None
+    _abyss_login_recovery = None
+
+    def recover_login_screen(self):
+        """Handle an interrupted activity before accepting a login destination."""
+        from tasks.abyss.recovery import AbyssRecovery
+
+        if self._abyss_login_recovery is None:
+            self._abyss_login_recovery = AbyssRecovery(self)
+        return self._abyss_login_recovery.run_if_stranded()
 
     def _handle_app_login(self):
         """
@@ -65,6 +74,8 @@ class Login(LoginAndroidCloud, RogueUI, AgreementHandler, UIDHandler):
                 if self.login_expected_end is not None and self.login_expected_end():
                     logger.info('Login resumed the expected task page')
                     break
+                if self.login_expected_end is None and self.config.is_task_enabled('Abyss') and self.recover_login_screen():
+                    return True
                 if self.ui_page_appear(page_main):
                     logger.info('Login to main confirm')
                     break
